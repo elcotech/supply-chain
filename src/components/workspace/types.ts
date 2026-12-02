@@ -27,6 +27,7 @@ import {
   WalletTx,
   WorkflowSelection,
   WorkflowPaymentMethod,
+  WorkflowDeliveryDetails,
   DeliveryEstimate,
   OrderReceipt,
   LiveGpsPosition,
@@ -101,7 +102,7 @@ export interface WorkspaceProps {
   onSubmitWorkflowOrder?: (
     lines: CartItem[],
     paymentMethod: WorkflowPaymentMethod,
-    origin?: { lat: number; lng: number }
+    delivery?: WorkflowDeliveryDetails
   ) => Promise<OrderReceipt | null>;
   /** Measure the road route and transport cost for a supplier. */
   onEstimateDelivery?: (

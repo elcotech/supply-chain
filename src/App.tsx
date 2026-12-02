@@ -4,7 +4,7 @@ import './escon-v7.css';
 import './escon-transport.css';
 import './escon-workspace.css';
 import './escon-escon5.css';
-import { User, Company, Material, Order, Alert, FormData, SearchResult, CartItem, CartReport, CartSupplier, SystemSettings, ProformaShareData, AppNotification, WalletTx, ProductReview, BackupPayload, DeliveryMode, MaterialDelivery, TransporterProfile, TransportProof, Project, Rfq, Quotation, Complaint, AuditEvent, PlatformProfile, WorkflowSelection, WorkflowPaymentMethod, DeliveryEstimate, OrderReceipt, LiveGpsPosition } from './types';
+import { User, Company, Material, Order, Alert, FormData, SearchResult, CartItem, CartReport, CartSupplier, SystemSettings, ProformaShareData, AppNotification, WalletTx, ProductReview, BackupPayload, DeliveryMode, MaterialDelivery, TransporterProfile, TransportProof, Project, Rfq, Quotation, Complaint, AuditEvent, PlatformProfile, WorkflowSelection, WorkflowPaymentMethod, WorkflowDeliveryDetails, DeliveryEstimate, OrderReceipt, LiveGpsPosition } from './types';
 import {
   ETHIOPIAN_CITIES, MEASUREMENT_UNITS, DEPARTMENTS
 } from './constants';
@@ -21,12 +21,15 @@ import {
 } from './utils';
 import { loadSettings, saveSettings, ADMIN_USERS, ADMIN_EMAIL, LEGACY_ADMIN_EMAILS } from './settings';
 import {
+  ORDER_WORKFLOW_STATUSES,
+  canAdvanceWorkflowStatus,
   legacyOrderStatusOf,
   nextWorkflowStatusForRole,
   workflowStatusIndex,
   workflowStatusLabel,
   workflowStatusOf,
 } from './lib/orderWorkflow';
+import { hashPassword, isLegacyStoredPassword, protectStoredPassword, verifyPassword } from './lib/password';
 import { cloudPush, cloudPushNow, fetchCloudChanges, pullCloudToCache, subscribeToCloud } from './lib/cloudStore';
 import EditCompany from './components/EditCompany';
 import MapPicker from './components/MapPicker';
@@ -83,6 +86,30 @@ const PRODUCT_CATEGORY_EMOJIS: Record<string, string> = {
   'Food & Beverage': '🍽️',
 };
 const productCategoryEmoji = (category: string) => PRODUCT_CATEGORY_EMOJIS[category] || '📦';
+
+// Upgrade any account still carrying a legacy plain-text password. Keeping the
+// original array when nothing changed avoids needless cloud writes.
+const PAYMENT_METHOD_LABELS: Record<WorkflowPaymentMethod, string> = {
+  wallet: 'E-SCON Wallet',
+  bank: 'Bank Transfer',
+  cod: 'Cash on Delivery',
+  telebirr: 'Telebirr',
+  awash: 'Awash Birr',
+  cbe: 'CBE Birr',
+  card: 'Debit/Credit Card',
+  pss: 'PSS',
+  paypal: 'PayPal',
+};
+
+const protectUserPasswords = (list: User[]): User[] => {
+  let changed = false;
+  const next = list.map(user => {
+    const upgraded = protectStoredPassword(user);
+    if (upgraded !== user) changed = true;
+    return upgraded;
+  });
+  return changed ? next : list;
+};
 
 // Live date & time shown on the shopping cart. The cart is a transient view so
 // a ticking clock here is desirable (unlike the proforma, which freezes a
@@ -802,8 +829,11 @@ function App() {
     const asArray = <T,>(value: unknown): T[] => (Array.isArray(value) ? value as T[] : []);
     switch (key) {
       case 'users': {
-        const list = asArray<User>(data);
+        const list = protectUserPasswords(asArray<User>(data));
         setUsers(list);
+        // Persist the protected copy instead of the raw cloud payload so a
+        // legacy plain-text password never lingers in local storage.
+        safeLocalStorage.setItem('users', JSON.stringify(list));
         setCurrentUser(prev => prev ? (list.find(u => u.id === prev.id) || prev) : prev);
         break;
       }
@@ -939,11 +969,14 @@ function App() {
 
   const topUpWallet = useCallback((amount: number, method: string): void => {
     if (!currentUser) return;
-    const next = applyWalletChange(currentUser.id, 'topup', amount, `Top-up via ${method}`);
+    // Providers are not connected yet. This is an explicit sandbox simulation:
+    // the ledger is updated so the rest of the app can be exercised, but no
+    // external payment is requested and the UI says so.
+    const next = applyWalletChange(currentUser.id, 'topup', amount, `Test-mode top-up via ${method}`);
     if (next === null) return;
-    pushNotification(currentUser.id, 'payment', 'Wallet top-up successful',
-      `ETB ${amount.toLocaleString()} added via ${method}. New balance ${formatCurrency(next)}.`);
-    showAlert(`Wallet topped up! ${formatCurrency(next)}`, 'success');
+    pushNotification(currentUser.id, 'payment', 'Test-mode wallet top-up',
+      `ETB ${amount.toLocaleString()} added via ${method} in test mode. No real funds moved. New balance ${formatCurrency(next)}.`);
+    showAlert(`Test-mode top-up complete: ${formatCurrency(next)}. No real payment was taken.`, 'success');
     setShowTopUp(false);
   }, [applyWalletChange, currentUser, showAlert, pushNotification]);
 
@@ -1167,6 +1200,10 @@ function App() {
         }
       }
 
+      // Upgrade any plain-text passwords inherited from older builds or the
+      // seed data before the account list is used or pushed to the cloud.
+      parsedUsers = protectUserPasswords(parsedUsers);
+
       // Saved data is the authoritative copy after first run. Seed demo
       // companies only when no company collection has ever been stored, and
       // never re-add a sample company that the user has deleted.
@@ -1201,7 +1238,7 @@ function App() {
       // listed yet"). Local data is complete and usable immediately.
       setCompanies(baseCompanies);
       setUsers(parsedUsers);
-      if (!savedUsers) safeLocalStorage.setItem('users', JSON.stringify(parsedUsers));
+      safeLocalStorage.setItem('users', JSON.stringify(parsedUsers));
       // v6.4 uses one VAT-exclusive price model for every product. Older sample
       // rows carried taxIncluded: true even though VAT was added at checkout;
       // normalise them without changing the stored price.
@@ -1221,7 +1258,17 @@ function App() {
       if (!savedTransporterProfiles) {
         safeLocalStorage.setItem('transporter_profiles', JSON.stringify(parsedTransporterProfiles));
       }
-      if (savedCurrentUser) setCurrentUser(JSON.parse(savedCurrentUser));
+      if (savedCurrentUser) {
+        try {
+          const stored = JSON.parse(savedCurrentUser) as User;
+          // Rehydrate from the authoritative account list so the session keeps
+          // the current (hashed) password and any updated profile fields.
+          const fresh = parsedUsers.find(u => u.id === stored.id);
+          setCurrentUser(fresh || { ...stored, password: '' });
+        } catch {
+          safeLocalStorage.removeItem('currentUser');
+        }
+      }
 
       // These were initialised before the cloud pull ran; reload them now so a
       // fresh device sees the shared wallet balances, notifications, reviews
@@ -1288,8 +1335,11 @@ function App() {
     }
   }, [transporterProfiles, isInitialized]);
   useEffect(() => {
-    if (currentUser && isInitialized) safeLocalStorage.setItem('currentUser', JSON.stringify(currentUser));
-    else if (!currentUser) safeLocalStorage.removeItem('currentUser');
+    if (currentUser && isInitialized) {
+      // Never persist the password digest in the session snapshot; the account
+      // list is the authoritative copy and the session is rehydrated from it.
+      safeLocalStorage.setItem('currentUser', JSON.stringify({ ...currentUser, password: '' }));
+    } else if (!currentUser) safeLocalStorage.removeItem('currentUser');
   }, [currentUser, isInitialized]);
 
   // Cart persistence
@@ -1452,9 +1502,17 @@ function App() {
       showAlert('Account locked. Try again in ' + remainingTime + ' seconds', 'danger');
       return;
     }
-    if (user.password === loginPassword) {
-      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, loginAttempts: 0, lockUntil: 0 } : u));
-      setCurrentUser(user);
+    if (verifyPassword(loginPassword, user.password)) {
+      // Upgrade a legacy plain-text password at the moment of a successful
+      // sign-in; the user never has to reset anything.
+      const signedIn: User = {
+        ...user,
+        password: isLegacyStoredPassword(user.password) ? hashPassword(loginPassword) : user.password,
+        loginAttempts: 0,
+        lockUntil: 0,
+      };
+      setUsers(prev => prev.map(u => u.id === user.id ? signedIn : u));
+      setCurrentUser(signedIn);
       showAlert('Login successful! ', 'success');
       setCurrentPage('home');
       setFormData(prev => ({ ...prev, loginPassword: '', selectedUser: '' }));
@@ -1482,7 +1540,7 @@ function App() {
     // it later from Dashboard  to  My Location (or on the map picker).
     const coords = await geocodeAddress(registerAddress, registerCity);
     const newUser: User = {
-      id: genId('user'), name: registerFullName.trim(), email, password: registerPassword || '0909',
+      id: genId('user'), name: registerFullName.trim(), email, password: hashPassword(registerPassword || '0909'),
       phone: registerPhone, address: registerAddress, city: registerCity, userType: registerUserType as User['userType'],
       companyName: isBusiness ? registerCompanyName : '',
       lat: coords?.lat ?? 9.0320, lng: coords?.lng ?? 38.7469,
@@ -1560,13 +1618,25 @@ function App() {
     const material = materials.find(item => item.id === order.materialId);
     const fee = computeTransportFee(profile, distanceKm, orderWeightTons(material, order.quantity));
     const acceptedAt = new Date().toISOString();
-    setOrders(prev => prev.map(item => item.id === orderId ? {
-      ...item,
-      transporterId: currentUser.id,
-      transportStatus: 'accepted',
-      transportFee: fee,
-      transportAcceptedAt: acceptedAt,
-    } : item));
+    setOrders(prev => prev.map(item => {
+      if (item.id !== orderId) return item;
+      const currentWorkflow = workflowStatusOf(item);
+      const currentIndex = workflowStatusIndex(currentWorkflow);
+      // Legacy rows have no workflow to preserve; new rows are only claimable
+      // once materials are being prepared, so assigning here never skips a step.
+      const markAssigned = !item.workflowStatus
+        || (currentIndex >= workflowStatusIndex('materials_preparing')
+          && currentIndex < workflowStatusIndex('transporter_assigned'));
+      return {
+        ...item,
+        transporterId: currentUser.id,
+        transportStatus: 'accepted',
+        transportFee: fee,
+        transportAcceptedAt: acceptedAt,
+        workflowStatus: markAssigned ? 'transporter_assigned' : item.workflowStatus,
+        status: markAssigned ? 'shipped' : item.status,
+      };
+    }));
     const label = `${profile.companyName} accepted delivery for order ${order.invoiceNumber}`;
     pushNotification(order.customerId, 'order', 'Delivery accepted', `${label}  fee ${formatCurrency(fee)}.`);
     const supplierUser = getUserById(company?.userId || '');
@@ -1600,9 +1670,21 @@ function App() {
     setOrders(prev => prev.map(item => {
       if (item.id !== orderId) return item;
       const updated: Order = { ...item, transportStatus: next };
-      if (next === 'in_transit') updated.status = 'shipped';
+      const currentWorkflow = workflowStatusOf(item);
+      const currentIndex = workflowStatusIndex(currentWorkflow);
+      if (next === 'in_transit') {
+        updated.status = 'shipped';
+        if (!item.workflowStatus || currentIndex < workflowStatusIndex('delivery_in_transit')) {
+          updated.workflowStatus = 'delivery_in_transit';
+        }
+      }
       if (next === 'delivered') {
         updated.status = 'delivered';
+        // Keep the commercial workflow at "in transit" so the customer can
+        // confirm receipt and the supplier/admin can then complete the order.
+        if (!item.workflowStatus || currentIndex < workflowStatusIndex('customer_confirmed_receipt')) {
+          updated.workflowStatus = 'delivery_in_transit';
+        }
         updated.deliveryDate = now;
         updated.transportDeliveredAt = now;
         updated.transportPod = proof || {
@@ -2908,7 +2990,7 @@ function App() {
     linesOverride?: CartItem[],
     clearAfter = true,
     origin?: { lat: number; lng: number },
-    options?: { paymentMethod?: WorkflowPaymentMethod; navigateAfter?: boolean }
+    options?: { paymentMethod?: WorkflowPaymentMethod; navigateAfter?: boolean; delivery?: WorkflowDeliveryDetails }
   ): Promise<OrderReceipt | null> => {
     // Normally the whole cart is bought; the product-details Place Order action
     // passes the cart it just staged so it can commit without waiting for a
@@ -2918,6 +3000,10 @@ function App() {
       ? candidateLines
       : candidateLines.filter(item => selectedCartItemIds[item.id] !== false);
     const method = options?.paymentMethod || paymentMethod;
+    // Workflow orders are not settled at submission: they still pass through
+    // supplier review, quotation and proforma approval, so wallet funds stay
+    // untouched until the payment-confirmed step.
+    const isWorkflowSubmission = Boolean(options?.paymentMethod);
     const navigateAfter = options?.navigateAfter !== false;
     if (lines.length === 0) {
       showAlert('Select at least one cart item before placing the order.', 'warning');
@@ -2972,7 +3058,7 @@ function App() {
     }
     // When paying from the E-SCON wallet, validate and reserve the full total once.
     const wholeTotal = totals.total;
-    if (method === 'wallet') {
+    if (method === 'wallet' && !isWorkflowSubmission) {
       walletPaid = wholeTotal;
       const ok = applyWalletChange(buyer.id, 'payment', wholeTotal, `Payment for cart (${lines.length} item${lines.length > 1 ? 's' : ''})`);
       if (ok === null) {
@@ -3024,17 +3110,23 @@ function App() {
         transportCost: transportCostItem,
         totalAmount: totalAmount,
         status: 'pending',
-        workflowStatus: options?.paymentMethod ? 'payment_confirmed' : 'submitted',
+        // Every new order enters at step 1 so the supplier review, quotation
+        // and customer proforma approval are never skipped.
+        workflowStatus: 'submitted',
         orderDate: new Date().toISOString().split('T')[0],
-        address: currentUser?.address || '',
-        notes: 'Order from cart - ' + lines.length + ' items total',
+        deliveryDate: options?.delivery?.requiredDate || undefined,
+        address: (options?.delivery?.address || '').trim() || currentUser?.address || '',
+        notes: [
+          'Order from cart - ' + lines.length + ' items total',
+          options?.delivery?.instructions?.trim(),
+        ].filter(Boolean).join(' - '),
         invoiceNumber: 'INV-' + new Date().getFullYear() + '-' + (orders.length + 1000 + createdOrders.length),
         orderNumber: generateOrderNumber(createdOrders.length, committedAt),
         deliveryDistanceKm: distanceKm,
         taxAmount: 0,
         vatAmount: vatAmountItem,
-        paymentMethod: method === 'wallet' ? 'E-SCON Wallet' : method === 'cod' ? 'Cash on Delivery' : 'Bank Transfer',
-        paymentStatus: method === 'wallet' ? 'paid' : 'pending',
+        paymentMethod: PAYMENT_METHOD_LABELS[method],
+        paymentStatus: method === 'wallet' && !isWorkflowSubmission ? 'paid' : 'pending',
         walletPayment: method === 'wallet',
         deliveryIncluded: deliveryMode !== 'none',
         revenueCredited: false
@@ -3075,9 +3167,12 @@ function App() {
     if (walletPaid > 0) {
       pushNotification(currentUser!.id, 'order', 'Wallet orders placed',
         `${createdOrders.length} order(s) totalling ${formatCurrency(walletPaid)} were paid instantly from your wallet.`);
+    } else if (isWorkflowSubmission) {
+      pushNotification(currentUser!.id, 'order', 'Order submitted for review',
+        `${createdOrders.length} order(s) totalling ${formatCurrency(totals.total)} were submitted with ${PAYMENT_METHOD_LABELS[method]}. Payment is collected after the supplier quotation and proforma approval.`);
     } else {
       pushNotification(currentUser!.id, 'payment', 'Payment confirmation',
-        `${createdOrders.length} order(s) totalling ${formatCurrency(totals.total)} were submitted with ${method === 'cod' ? 'Cash on Delivery' : 'Bank Transfer'}. Awaiting settlement.`);
+        `${createdOrders.length} order(s) totalling ${formatCurrency(totals.total)} were submitted with ${PAYMENT_METHOD_LABELS[method]}. Awaiting settlement.`);
     }
     showAlert('Order placed successfully!  Total: ' + formatCurrency(totals.total), 'success');
     if (clearAfter) clearCart(true);
@@ -3091,7 +3186,7 @@ function App() {
       transportCost: totals.transportCost,
       paymentMethod: method,
       transactionId: genId('txn'),
-      paid: method === 'wallet',
+      paid: method === 'wallet' && !isWorkflowSubmission,
       createdAt: committedAt,
     };
     } catch (error) {
@@ -3133,19 +3228,64 @@ function App() {
   const handleUpdateOrderStatus = (orderId: string, status: string) => {
     const existing = orders.find(o => o.id === orderId);
     if (!existing) return;
+    if (!currentUser) {
+      showAlert('Please log in to update an order.', 'danger');
+      return;
+    }
+    const isCancel = status === 'cancelled';
+    if (!isCancel && !ORDER_WORKFLOW_STATUSES.includes(status as any)) return;
+
     const currentStatus = workflowStatusOf(existing);
     const targetStatus = workflowStatusOf(status);
     const currentIndex = workflowStatusIndex(currentStatus);
     const targetIndex = workflowStatusIndex(targetStatus);
     if (currentStatus === targetStatus && existing.status === legacyOrderStatusOf(targetStatus)) return;
-    if (currentStatus !== 'cancelled' && targetIndex >= 0 && targetIndex < currentIndex && currentUser?.userType !== 'admin') {
+    if (currentStatus !== 'cancelled' && targetIndex >= 0 && targetIndex < currentIndex && currentUser.userType !== 'admin') {
       showAlert('An order cannot move backwards in the delivery workflow.', 'warning');
       return;
     }
+
+    const supplierCompany = getCompanyById(existing.companyId);
+    const ownsAsSupplier = currentUser.userType === 'company' && supplierCompany?.userId === currentUser.id;
+    const ownsAsCustomer = currentUser.userType === 'customer' && existing.customerId === currentUser.id;
+    const ownsAsTransporter = currentUser.userType === 'transporter' && existing.transporterId === currentUser.id;
+    if (currentUser.userType !== 'admin' && !ownsAsSupplier && !ownsAsCustomer && !ownsAsTransporter) {
+      showAlert('You do not have permission to update this order.', 'danger');
+      return;
+    }
+
+    if (isCancel) {
+      const earlyStage = currentStatus === 'submitted' || currentStatus === 'supplier_reviewing';
+      const canCancel = currentUser.userType === 'admin'
+        || ((ownsAsCustomer || ownsAsSupplier) && earlyStage);
+      if (!canCancel) {
+        showAlert('This order can no longer be cancelled.', 'warning');
+        return;
+      }
+    } else if (currentUser.userType !== 'admin') {
+      if (!canAdvanceWorkflowStatus(currentStatus, targetStatus, currentUser.userType)) {
+        showAlert('This workflow step is not available for your role yet.', 'warning');
+        return;
+      }
+    }
+
+    if (targetStatus === 'payment_confirmed' && existing.walletPayment && existing.paymentStatus !== 'paid') {
+      const paidBalance = applyWalletChange(existing.customerId, 'payment', existing.totalAmount,
+        `Payment for ${existing.invoiceNumber}`);
+      if (paidBalance === null) {
+        showAlert('The customer wallet does not have enough balance to confirm this payment.', 'danger');
+        return;
+      }
+      pushNotification(existing.customerId, 'payment', 'Payment confirmed',
+        `${formatCurrency(existing.totalAmount)} was paid from your wallet for ${existing.invoiceNumber}. New balance ${formatCurrency(paidBalance)}.`);
+    }
+
     const updated: Order = { ...existing, status: legacyOrderStatusOf(targetStatus) };
     if (targetStatus === 'cancelled') delete updated.workflowStatus;
     else updated.workflowStatus = targetStatus;
-    const supplierCompany = getCompanyById(existing.companyId);
+    if (targetStatus === 'payment_confirmed' && updated.walletPayment && updated.paymentStatus !== 'paid') {
+      updated.paymentStatus = 'paid';
+    }
     const supplierUser = supplierCompany ? getUserById(supplierCompany.userId) : undefined;
 
     if (targetStatus === 'supplier_reviewing' && currentIndex < targetIndex) {
@@ -4365,9 +4505,10 @@ function App() {
 
   const submitWorkflowOrder = async (
     lines: CartItem[],
-    method: WorkflowPaymentMethod
+    method: WorkflowPaymentMethod,
+    delivery?: WorkflowDeliveryDetails
   ): Promise<OrderReceipt | null> =>
-    confirmOrder(lines, true, undefined, { paymentMethod: method, navigateAfter: false });
+    confirmOrder(lines, true, undefined, { paymentMethod: method, navigateAfter: false, delivery });
 
   const getLiveGpsPosition = (transporterId: string): LiveGpsPosition | null =>
     readCollection<LiveGpsPosition | null>(`transporter_gps_${transporterId}`, null);
@@ -6521,6 +6662,7 @@ function App() {
               </div>
               <div className="wallet-methods-note">
                  Wallet payments settle instantly. Suppliers are credited automatically on delivery (net of an 8% platform fee).
+                 Mobile-money, card, PSS and PayPal top-ups are running in test mode until provider credentials are connected.
               </div>
               {showTopUp && (
                 <div className="topup-panel">
@@ -6532,15 +6674,19 @@ function App() {
                   </div>
                   <input type="number" className="form-input" value={topUpAmount} min={100} onChange={(e) => setTopUpAmount(parseInt(e.target.value))} />
                   <div className="topup-methods">
-                    {['Telebirr', 'Chappa', 'CBE Birr', 'Awash Bank'].map(m => (
+                    {['Telebirr', 'Awash Birr', 'CBE Birr', 'Card', 'PSS', 'PayPal'].map(m => (
                       <label key={m} className={'topup-method' + (topUpMethod === m ? ' active' : '')}>
                         <input type="radio" name="topupMethod" checked={topUpMethod === m} onChange={() => setTopUpMethod(m)} />
                         {m}
                       </label>
                     ))}
                   </div>
+                  <p className="ws-note">
+                    Test mode: the wallet ledger is updated locally and synced, but no
+                    real provider transaction is created. Add provider keys before going live.
+                  </p>
                   <button className="btn btn-primary btn-block" onClick={() => topUpWallet(topUpAmount, topUpMethod)}>
-                    Confirm {formatCurrency(topUpAmount)} via {topUpMethod}
+                    Simulate {formatCurrency(topUpAmount)} top-up via {topUpMethod}
                   </button>
                 </div>
               )}

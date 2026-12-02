@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Company, User } from '../types';
 import { ETHIOPIAN_CITIES } from '../constants';
 import { isGenericCoordinate } from '../utils';
+import { hashPassword } from '../lib/password';
 import MapPicker from './MapPicker';
 
 interface EditCompanyProps {
@@ -135,7 +136,8 @@ const EditCompany: React.FC<EditCompanyProps> = ({ company, user, onSave, onClos
       name: formData.fullName.trim() || user.name,
       companyName: name,
       // Blank means "keep the current password" (create mode requires one above).
-      password: password ? password : user.password,
+      // A new password is hashed before it ever reaches state or storage.
+      password: password ? hashPassword(password) : user.password,
       phone: formData.phone,
       email,
       address: formData.location,

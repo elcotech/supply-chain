@@ -613,7 +613,23 @@ export interface WorkflowSelection {
   distanceKm?: number;
 }
 
-export type WorkflowPaymentMethod = 'wallet' | 'bank' | 'cod';
+export type WorkflowPaymentMethod =
+  | 'wallet'
+  | 'bank'
+  | 'cod'
+  | 'telebirr'
+  | 'awash'
+  | 'cbe'
+  | 'card'
+  | 'pss'
+  | 'paypal';
+
+/** Optional delivery instructions captured by the customer workflow. */
+export interface WorkflowDeliveryDetails {
+  address?: string;
+  requiredDate?: string;
+  instructions?: string;
+}
 
 /** Delivery estimate shared by the GPS and payment stages of the workflow. */
 export interface DeliveryEstimate {

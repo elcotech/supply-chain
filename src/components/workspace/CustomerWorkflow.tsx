@@ -4,6 +4,7 @@ import {
   LiveGpsPosition,
   Material,
   OrderReceipt,
+  WorkflowDeliveryDetails,
   WorkflowPaymentMethod,
   WorkflowSelection,
 } from '../../types';
@@ -50,6 +51,9 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
   const [detailMaterial, setDetailMaterial] = useState<Material | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<WorkflowPaymentMethod>('bank');
+  const [deliveryAddress, setDeliveryAddress] = useState(user.address || '');
+  const [requiredDate, setRequiredDate] = useState('');
+  const [instructions, setInstructions] = useState('');
   const [estimate, setEstimate] = useState<DeliveryEstimate | null>(null);
   const [estimateLoading, setEstimateLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -135,10 +139,11 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
   useEffect(() => {
     if (!onGetLiveGps) return;
     const readPosition = () => {
+      // Track any order with a transporter who has not completed the job yet;
+      // the commercial workflow status is the source of truth, not the legacy
+      // pending/confirmed/shipped field.
       const active = myOrders.find(order =>
-        order.transporterId &&
-        ['shipped', 'confirmed'].includes(order.status) &&
-        order.status !== 'delivered'
+        order.transporterId && jobStatus(order) !== 'delivered'
       );
       setLiveGps(active?.transporterId ? onGetLiveGps(active.transporterId) : null);
     };
@@ -159,8 +164,34 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
     onNotify('Available items and prices refreshed.', 'success');
   };
 
+  const selectionError = (): string | null => {
+    if (selections.length === 0) return 'Select at least one item to continue.';
+    for (const line of selections) {
+      const material = materials.find(item => item.id === line.materialId);
+      if (!material) return 'One selected item is no longer available.';
+      const minimum = Math.max(1, Math.floor(material.minOrder || 1));
+      if (line.quantity < minimum) {
+        return `Minimum order for ${material.name} is ${minimum} ${material.unit}.`;
+      }
+      if (line.quantity > material.quantity) {
+        return `Only ${material.quantity} ${material.unit} of ${material.name} remain in stock.`;
+      }
+    }
+    return null;
+  };
+
   const setQuantity = (material: Material, quantity: number) => {
-    const next = Math.max(0, Math.min(Math.floor(quantity || 0), Math.max(0, material.quantity)));
+    const stock = Math.max(0, Math.floor(material.quantity));
+    const minimum = Math.max(1, Math.floor(material.minOrder || 1));
+    let next = Math.max(0, Math.min(Math.floor(quantity || 0), stock));
+    if (next > 0) {
+      if (stock < minimum) {
+        onNotify(`Only ${stock} ${material.unit} of ${material.name} remain, below its minimum order of ${minimum}.`, 'warning');
+        next = 0;
+      } else {
+        next = Math.max(next, minimum);
+      }
+    }
     setSelectedQty(prev => ({ ...prev, [material.id]: next }));
   };
 
@@ -170,27 +201,40 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
       setStage(0);
       return;
     }
-    if (next >= 1 && selections.length === 0 && !receipt) {
-      onNotify('Select at least one item to continue.', 'warning');
-      return;
+    if (next >= 1 && !receipt) {
+      const error = selectionError();
+      if (error) {
+        onNotify(error, 'warning');
+        return;
+      }
     }
     setStage(next);
   };
 
   const submitOrder = async () => {
-    if (selections.length === 0) {
-      onNotify('Select at least one item before submitting.', 'warning');
+    const error = selectionError();
+    if (error) {
+      onNotify(error, 'warning');
+      return;
+    }
+    if (!deliveryAddress.trim()) {
+      onNotify('Enter the delivery address before submitting.', 'warning');
       return;
     }
     if (!onPrepareWorkflowOrder || !onSubmitWorkflowOrder) {
       onNotify('Order submission is not configured for this account.', 'warning');
       return;
     }
+    const delivery: WorkflowDeliveryDetails = {
+      address: deliveryAddress.trim(),
+      requiredDate: requiredDate || undefined,
+      instructions: instructions.trim() || undefined,
+    };
     setSubmitting(true);
     try {
       const lines = await onPrepareWorkflowOrder(selections);
       if (!lines || lines.length === 0) return;
-      const result = await onSubmitWorkflowOrder(lines, paymentMethod);
+      const result = await onSubmitWorkflowOrder(lines, paymentMethod, delivery);
       if (!result) return;
       setReceipt(result);
       setPreviewOpen(false);
@@ -394,7 +438,8 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
             <div className="ws-workflow-review">
               <ul className="ws-detail-list">
                 <li><span>Supplier</span><strong>{supplier.name}</strong></li>
-                <li><span>Deliver to</span><strong>{user.address || '-'}, {user.city}</strong></li>
+                <li><span>Deliver to</span><strong>{deliveryAddress || '-'}, {user.city}</strong></li>
+                {requiredDate && <li><span>Required date</span><strong>{formatDate(requiredDate)}</strong></li>}
                 <li><span>Road distance</span><strong>{estimate ? `${estimate.distanceKm.toFixed(1)} km` : 'Not measured'}</strong></li>
                 <li><span>Transport cost</span><strong>{money(transportCost)}</strong></li>
               </ul>
@@ -457,7 +502,37 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
             <p className="ws-note">Set your delivery location to measure the road distance and calculate the transport cost automatically.</p>
           )}
         </Panel>
-        <Panel title="Delivery information" subtitle="Calculated from the measured route">
+        <Panel title="Delivery information" subtitle="Address, required date and instructions travel with the order">
+          <div className="form-group">
+            <label>Delivery address</label>
+            <input
+              type="text"
+              className="form-input"
+              value={deliveryAddress}
+              onChange={event => setDeliveryAddress(event.target.value)}
+              placeholder="Street, building, landmark, city"
+            />
+          </div>
+          <div className="form-group">
+            <label>Required delivery date <small className="form-hint">(optional)</small></label>
+            <input
+              type="date"
+              className="form-input"
+              value={requiredDate}
+              min={new Date().toISOString().split('T')[0]}
+              onChange={event => setRequiredDate(event.target.value)}
+            />
+          </div>
+          <div className="form-group">
+            <label>Special instructions <small className="form-hint">(optional)</small></label>
+            <textarea
+              className="form-input"
+              rows={2}
+              value={instructions}
+              onChange={event => setInstructions(event.target.value)}
+              placeholder="Gate code, unloading notes, preferred delivery window"
+            />
+          </div>
           <ul className="ws-detail-list">
             <li><span>Items</span><strong>{selectedCount} unit(s) in {selections.length} line(s)</strong></li>
             <li><span>Goods value</span><strong>{money(subtotal)}</strong></li>
@@ -486,7 +561,13 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
         <Panel title="Payment option" subtitle="Choose how this order will be settled">
           <div className="ws-workflow-payment">
             {([
-              ['wallet', 'E-SCON Wallet', `Instant payment - ${money(props.wallets[user.id] || 0)} available`],
+              ['wallet', 'E-SCON Wallet', `Balance ${money(props.wallets[user.id] || 0)} - charged after proforma approval`],
+              ['telebirr', 'Telebirr', 'Mobile money - test mode'],
+              ['awash', 'Awash Birr', 'Mobile wallet - test mode'],
+              ['cbe', 'CBE Birr', 'Mobile wallet - test mode'],
+              ['card', 'Debit / Credit Card', 'Card payment - test mode'],
+              ['pss', 'PSS', 'Payment switch - test mode'],
+              ['paypal', 'PayPal', 'International payment - test mode'],
               ['bank', 'Bank transfer', 'Pay from your bank account'],
               ['cod', 'Cash on delivery', 'Pay the transporter on arrival'],
             ] as [WorkflowPaymentMethod, string, string][]).map(([value, label, hint]) => (
@@ -496,6 +577,11 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
               </label>
             ))}
           </div>
+          <p className="ws-note">
+            Electronic providers are shown in test mode: no real money is moved and
+            the order is only marked paid once the supplier and customer confirm the
+            quotation or terms. Cash on delivery is settled with the transporter.
+          </p>
           <div className="ws-workflow-inline-actions">
             <button type="button" className="btn btn-secondary" onClick={() => setStage(2)}>Back to delivery</button>
             <button type="button" className="btn btn-primary" disabled={submitting || selections.length === 0} onClick={() => { void submitOrder(); }}>

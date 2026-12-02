@@ -61,7 +61,10 @@ const STATUS_ACTORS: Record<WorkflowOrderStatus, UserRole[]> = {
   supplier_quotation_received: ['customer', 'admin'],
   proforma_approved: ['customer', 'admin'],
   payment_confirmed: ['company', 'admin'],
-  materials_preparing: ['company', 'admin'],
+  // Assignment happens when a transporter claims the prepared job, not when
+  // the supplier presses Advance (which could label an order "assigned" with
+  // no transporter).
+  materials_preparing: ['transporter', 'admin'],
   transporter_assigned: ['transporter', 'admin'],
   delivery_in_transit: ['customer', 'admin'],
   customer_confirmed_receipt: ['admin'],

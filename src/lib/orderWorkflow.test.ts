@@ -59,8 +59,13 @@ describe('order workflow helpers', () => {
   it('only advances to the next step for the responsible role', () => {
     expect(nextWorkflowStatusForRole('supplier_quotation_received', 'customer')).toBe('proforma_approved');
     expect(nextWorkflowStatusForRole('supplier_quotation_received', 'company')).toBeNull();
+    expect(nextWorkflowStatusForRole('materials_preparing', 'company')).toBeNull();
+    expect(nextWorkflowStatusForRole('materials_preparing', 'transporter')).toBe('transporter_assigned');
     expect(nextWorkflowStatusForRole('transporter_assigned', 'transporter')).toBe('delivery_in_transit');
     expect(nextWorkflowStatusForRole('delivery_in_transit', 'admin')).toBe('customer_confirmed_receipt');
+    expect(nextWorkflowStatusForRole('delivery_in_transit', 'customer')).toBe('customer_confirmed_receipt');
+    expect(nextWorkflowStatusForRole('customer_confirmed_receipt', 'admin')).toBe('order_completed');
+    expect(nextWorkflowStatusForRole('customer_confirmed_receipt', 'customer')).toBeNull();
     expect(canAdvanceWorkflowStatus('submitted', 'supplier_reviewing', 'company')).toBe(true);
     expect(canAdvanceWorkflowStatus('submitted', 'order_completed', 'company')).toBe(false);
     expect(canAdvanceWorkflowStatus('submitted', 'order_completed', 'admin')).toBe(false);

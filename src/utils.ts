@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { SystemSettings, ProformaShareData, PricePoint, ProductReview, BackupPayload, MaterialDelivery, DeliveryMode, CartItem, Material, Company, User } from './types';
+import { verifyPassword } from './lib/password';
 
 export const safeLocalStorage = {
   getItem: (key: string) => localStorage.getItem(key),
@@ -701,7 +702,7 @@ export const findLoginUser = <T extends { email?: string; password?: string; use
   const matches = users
     .filter(user => normalizeEmail(user.email || '') === target)
     .sort((a, b) => userRoleWeight(b) - userRoleWeight(a));
-  return matches.find(user => user.password === password) || matches[0];
+  return matches.find(user => verifyPassword(password, user.password)) || matches[0];
 };
 
 export const exportToCSV = (data: any[], filename: string) => {

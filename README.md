@@ -1,4 +1,4 @@
-# E-SCON 5.3.0 - Ethio-Supply Chain Optimization Network
+# E-SCON 5.3.1 - Ethio-Supply Chain Optimization Network
 
 > **AI-Powered Integrated Supply Chain Network** - Mobile App + Web Platform + Global Network
 >
@@ -20,7 +20,15 @@ A single-page React + TypeScript platform connecting Ethiopian suppliers and cus
 
 
 
-## E-SCON 5.3.0 update (current release)
+## E-SCON 5.3.1 update (current release)
+
+- **Password security:** new `src/lib/password.ts` stores salted, iterated SHA-256 hashes. Legacy plain-text accounts upgrade on load or first sign-in, and persisted sessions no longer contain the password.
+- **Order authorization:** status changes require login, verify customer/supplier/transporter ownership, and only allow the exact next step for the role. Admins keep an override; new orders always start at `submitted`.
+- **Payment & transport integrity:** workflow wallet payment is charged at `payment_confirmed`; claiming a transport job assigns the transporter; transit/delivery statuses stay in sync; jobs appear only after `materials_preparing`.
+- **Customer Workflow & privacy:** per-material minimum/stock validation, delivery address/date/instructions, live GPS for assigned non-delivered jobs, test-mode payment providers, and guest stock shown only as availability bands.
+- **Verification & release:** `npx tsc --noEmit`, 7 Jest suites / 136 tests, `npm run build`, `npx cap sync android`, Android debug/release/AAB builds, `aapt` (`versionCode 33` / `versionName 5.3.1`), `jarsigner` and `apksigner`; service worker `e-scon-v5.3.1`. Artifacts refreshed at the repo root.
+
+## E-SCON 5.3.0 update (previous release)
 
 - **Canonical 10-step order workflow:** submitted, supplier reviewing, supplier quotation received, customer approves proforma, payment confirmed or agreed terms, supplier prepares materials, transporter assigned, delivery in transit, customer confirms receipt, order completed. Legacy `pending` / `confirmed` / `shipped` / `delivered` statuses are mirrored for compatibility. Customer, supplier, admin, transporter and mobile order views now show role-aware **Advance** buttons and 10-step timelines.
 - **GPS map tools:** material search, nearby radius filter, explicit warehouse location pins/popups, a customer project-location pin on map click, straight-line distance from a saved/project/map-centre origin, and nearby supplier comparison of up to 3 suppliers with product count, average price and transport estimate. The existing OSRM route line, road distance and automatic transport cost remain.

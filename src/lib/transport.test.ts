@@ -108,6 +108,14 @@ describe('transport helpers', () => {
     expect(availableTransportRequests(orders).map(o => o.id)).toEqual(['open']);
   });
 
+  it('only exposes workflow orders once materials are being prepared', () => {
+    const early = makeOrder({ id: 'early', status: 'confirmed', workflowStatus: 'payment_confirmed' });
+    const ready = makeOrder({ id: 'ready', status: 'confirmed', workflowStatus: 'materials_preparing' });
+    expect(availableTransportRequests([early, ready]).map(o => o.id)).toEqual(['ready']);
+    expect(canClaimTransportJob(early, 't1')).toBe(false);
+    expect(canClaimTransportJob(ready, 't1')).toBe(true);
+  });
+
   it('scopes jobs, active jobs and completed jobs to one transporter', () => {
     const orders = [
       makeOrder({ id: 'mine-active', transporterId: 't1' }),

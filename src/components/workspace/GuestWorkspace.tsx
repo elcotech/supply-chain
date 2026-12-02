@@ -45,6 +45,13 @@ const GuestWorkspace: React.FC<GuestWorkspaceProps> = ({
   };
 
   const supplierFor = (id: string) => companies.find(company => company.id === id);
+  // Guests see availability bands only; exact stock counts stay inside the
+  // signed-in customer and supplier workspaces.
+  const stockLabel = (material: Material) => material.quantity <= 0
+    ? t('Out of stock')
+    : material.quantity <= 10
+      ? t('Low stock')
+      : t('In stock');
   const verifiedCompanies = companies.filter(company => company.complianceStatus === 'compliant');
   const categories = Array.from(new Set(materials.map(material => material.category)));
   const cities = Array.from(new Set(companies.map(company => company.city).filter(Boolean)));
@@ -60,7 +67,7 @@ const GuestWorkspace: React.FC<GuestWorkspaceProps> = ({
       render: row => (
         <span className="ws-approval-name">
           <strong>{row.name}</strong>
-          <small>{row.category} - {row.quantity} {row.unit} available</small>
+          <small>{row.category} - {stockLabel(row)}</small>
         </span>
       ),
     },
@@ -204,7 +211,7 @@ const GuestWorkspace: React.FC<GuestWorkspaceProps> = ({
                           : material.category.slice(0, 2).toUpperCase()}
                       </span>
                       <strong>{material.name}</strong>
-                      <small>{supplierFor(material.companyId)?.name || t('Supplier')} - {material.quantity} {material.unit}</small>
+                      <small>{supplierFor(material.companyId)?.name || t('Supplier')} - {stockLabel(material)}</small>
                       <span className="ws-material-price">{money(material.price)}<em>/{material.unit}</em></span>
                     </button>
                   ))}

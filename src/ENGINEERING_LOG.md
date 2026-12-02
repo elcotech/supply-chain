@@ -162,7 +162,7 @@
 // - E-SCON-release.aab  f9643a7f92268c7cffb5038b2feba7d26a316de89e7ed39eeff6aef82ec2b11a
 //
 // ===== v5.3.0 - Canonical order workflow, GPS planning & order management =====
-// Released: 2026-11-27 (current release)
+// Released: 2026-11-27 (previous release)
 // versionCode 32 / versionName "5.3.0" / sw.js VERSION "e-scon-v5.3.0"
 // Source of truth: "ESCON WEB & App Design & Feature.doc".
 //
@@ -200,3 +200,46 @@
 // - E-SCON-debug.apk   9c5dcde9275f672b122c2248882a98e4b74581037b2abe1a918ea5252742a4de
 // - E-SCON-release.apk 3729dd47e7a5bb6151e610e6e4bdec99257e46e53440b2a31390d62480fdf028
 // - E-SCON-release.aab 58789620fa1d002cf7ff5f569a39a506b5d9f7a64456fe8103221bf058db8649
+//
+// ===== v5.3.1 - Security, workflow authorization & payment hardening =====
+// Released: 2026-12-02 (current release)
+// versionCode 33 / versionName "5.3.1" / sw.js VERSION "e-scon-v5.3.1"
+//
+// Delivered
+// - src/lib/password.ts (+ .test.ts): pure-JS salted/iterated SHA-256 password
+//   hashing (`escon1$...`), legacy plain-text verification and in-place upgrade.
+// - src/utils.ts, src/App.tsx, src/components/EditCompany.tsx: hashed login,
+//   registration and supplier credential updates; cloud/session migration;
+//   `currentUser` persisted without the password and rehydrated by id.
+// - src/App.tsx handleUpdateOrderStatus: login required; customer/supplier/
+//   transporter ownership checks; exact-next-step enforcement; admin override;
+//   early-stage-only cancellation.
+// - New orders always start at `submitted`; workflow wallet payment is deferred
+//   to `payment_confirmed` and blocked on insufficient balance.
+// - src/lib/orderWorkflow.ts: `materials_preparing` is transporter/admin only, so
+//   an order cannot be labelled assigned before a transporter claims it.
+// - src/lib/transport.ts: eligibility requires `materials_preparing` or later
+//   (legacy confirmed/shipped preserved); claim assigns the transporter; transit
+//   sets delivery-in-transit; delivery stays there for customer receipt.
+// - CustomerWorkflow: per-material minimum/stock validation, delivery address/
+//   date/instructions, live GPS for assigned non-delivered jobs, provider list
+//   (wallet/Telebirr/Awash/CBE/card/PSS/PayPal/bank/COD) with test-mode notice.
+// - GuestWorkspace: availability bands instead of exact stock.
+// - Docs: README.md, TECHNICAL_DOCUMENTATION.md, docs/* and this log updated for
+//   5.3.1 / versionCode 33 / sw.js v5.3.1.
+//
+// Verification (all passed)
+// - npx tsc --noEmit
+// - CI=true npm test -- --watchAll=false: 7 suites, 136 tests
+// - npm run build: compiled successfully
+// - npx cap sync android
+// - Gradle 8.2.1 assembleDebug assembleRelease bundleRelease (JDK 17): BUILD SUCCESSFUL
+// - aapt dump badging: versionCode 33, versionName 5.3.1
+// - jarsigner -verify E-SCON-release.aab: jar verified
+// - apksigner verify: debug and release APKs exit 0
+// - Embedded Android sw.js: e-scon-v5.3.1
+//
+// Artifact SHA-256
+// - E-SCON-debug.apk   98e22059ad80df321e1e72c39a1e1b833842c77a5c2fade2caba126f5072ae91
+// - E-SCON-release.apk 2f1e59827eae8b5326947459242b7b7057cb56ef9b8caffc1fb19523d593e40d
+// - E-SCON-release.aab 5434771c1280971a440dd5f0be90cea912c31237f7a9a9113111f4af269252fe

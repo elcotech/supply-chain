@@ -1,8 +1,9 @@
-# E-SCON 5.3.0 - Ethio-Supply Chain Optimization Network
+# E-SCON 5.3.1 - Ethio-Supply Chain Optimization Network
 
 ##  Technical Documentation
 
-> **Version:** 5.3.0 (canonical 10-step order workflow with role-aware Advance actions and timelines, GPS map search/radius/warehouse/project/compare tools, selected-line cart submission, and itemised payment/tracking dashboards)
+> **Version:** 5.3.1 (hashed passwords, enforced order authorization and exact-next workflow steps, deferred wallet payment, transporter/workflow sync, Customer Workflow delivery details, guest stock privacy and test-mode payment providers)
+> **Previous:** 5.3.0 (canonical 10-step order workflow with role-aware Advance actions and timelines, GPS map search/radius/warehouse/project/compare tools, selected-line cart submission, and itemised payment/tracking dashboards)
 > **Previous:** 5.2.0 (map multi-item cart with checkboxes/quantity steppers, compact distance and city chips, and explicit supplier edit permissions for their own profile, location, products, prices and stock; plus in-app Python chart reports, map-first supplier locations, receipt-style PDF order documents and Python CSV/JSON chart analysis, all-device cross-compatibility and the reference dashboards)
 > **Previous:** 5.1.0 (multi-item supplier storefront carts and in-app Python chart reports)
 > **Previous:** 5.0.0 (reference dashboards and E-SCON 5.0 shell)
@@ -1376,10 +1377,12 @@ npm test
 | --------------------- | -------------------------------------------------------------------- |
 | `src/settings.test.ts` | Defaults, round-trip persistence, corrupted-JSON repair, number sanitising, admin seed |
 | `src/lib/analytics.test.ts` | Role scoping (admin/company/customer/transporter/guest), cancelled-order exclusion, period filtering and previous-period growth, KPI keys and insights, and Copilot revenue/stock/customer/fallback/greeting answers |
-| `src/lib/transport.test.ts` | Transport fees, service-area matching, job scoping, claim/advance guards, proof of delivery and transporter profile creation |
+| `src/lib/transport.test.ts` | Transport fees, service-area matching, job scoping, claim/advance guards, workflow gating (orders only appear after materials are preparing), proof of delivery and transporter profile creation |
+| `src/lib/password.test.ts` | SHA-256 known-answer vectors, salted/iterated hashes, legacy plain-text verification and in-place upgrades |
+| `src/lib/orderWorkflow.test.ts` | Ten-step order lifecycle, legacy mapping, role-aware advancement (including customer receipt confirmation and admin completion) and progress |
 | `src/utils.test.ts`    | `formatCurrency` (ETB, never ETH), `checkMinOrder`, **`findOtherCartSupplier` / `cartHasOtherSupplier`** (empty cart, same-supplier add, second supplier refused and the holder identified, re-ordering an existing material allowed, legacy mixed cart blocked from either side), `computeDeliveryFee` (fixed / zone / free-threshold / distance mode with mocked OSRM), **`computeLineDeliveryFee`** (box unticked = free, supplier start fee + per km, start fee alone, free offer, platform fallback, `offered: false` treated as no rate, negative fee clamped, `NaN`/negative distance = 0 km), **`lineDeliveryMode`**, **`deliveryBasisLabel`**, QR payload encode to decode round-trip, tampered token rejection, scannable URL format, **`buildProformaShareData`** (multi-item + multi-supplier payload, per-item delivery flag, legacy delivery data, `MAX_QR_LINE_ITEMS` truncation with `tc`, and a round-trip that survives truncation), **`roundKm`** (0.1 km rounding used by every buyer-facing view and by `stageCartLine`) |
 
-115 unit tests, all passing. `setupTests.ts` intentionally does **not** import `@testing-library/jest-dom` (not installed in this project).
+136 unit tests, all passing (`7` suites). `setupTests.ts` intentionally does **not** import `@testing-library/jest-dom` (not installed in this project).
 
 The Python chart generator is verified separately with `python -m py_compile analytics/analyze.py` and a sample run over small CSV exports; its dependencies live in `analytics/requirements.txt` and are not part of the Node test suite.
 
@@ -1402,8 +1405,8 @@ Read this before touching any code. It prevents the most common mistakes.
 8. **Mobile reuse** - build mobile UI from existing helpers (`renderProductImage`, `formatCurrency`, `handleCheckout`, `handleQuickReorder`, ...); `MobileProductCard` is the single reusable product card for the carousel and search grid. New mobile-only files go under `src/hooks/` / `src/components/` and use CSS variables so both themes keep working.
 9. **No dark surfaces.** Both themes are light blue. Use the `--bg` / `--card-bg` / `--glass-bg` / `--surface` tokens for any new background; deep blue (`--primary`) is only for accents that carry white text (heroes, primary buttons, avatars, badges). Never paint a page, card, modal or bar in `#000` / navy / `rgba(0,0,0,)` (except `.datetime-widget.inverted`). Dim overlays may use the navy scrim `rgba(8, 22, 40, )`.
 10. **Quantities are chosen in one place only** - the product page's **Order Summary** / quantity row (13.1). A list, card or carousel may only *navigate* to it; do not add a stepper, quantity input or `prompt()` to a results row, product card or table.
-11. **Stock is supplier-only.** Any new UI that prints `material.quantity` must be wrapped in `canSeeStock` (company + admin) - the only exception is a supplier reading **their own** inventory on the company dashboard, which already renders inside the `userType === 'company'` guard (10.6). Customers and guests must never see a stock number, an "In stock"/"Out" chip or a low-stock banner.
-12. **Never enforce a per-product minimum.** `Material.minOrder` is supplier reference data; the customer path works in units of 1 (13.1). The only minimum a customer can hit is the admin-configured goods-subtotal rule in `settings.ts`.
+11. **Stock is supplier-only by default.** Any new UI that prints `material.quantity` must be wrapped in `canSeeStock` (company + admin) - the only exceptions are a supplier reading **their own** inventory on the company dashboard (10.6) and the signed-in **Customer Workflow** order table, which shows the selected supplier's available quantity so the buyer can choose a valid quantity. Guests only ever see an availability band (`In stock` / `Low stock` / `Out of stock`), never a count.
+12. **Workflow minimums are enforced in the Customer Workflow only.** `Material.minOrder` is supplier reference data. The main marketplace/cart path still allows any quantity of 1 or more (13.1), while the E-SCON 5.0 Customer Workflow clamps quantity to the supplier minimum and blocks submission below it. The admin-configured goods-subtotal rule in `settings.ts` applies to both paths.
 13. **A route request is a nonce, not a flag.** When the map should show a route, bump `routeRequestId` *and* set `autoRouteSupplierId`; never clear the destination to "reset" it (10.2). Drawing waits for `isMapReady` and always goes through `drawRouteForSupplier`, which starts from the real GPS position once it is known.
 14. **Never write a checkbox into `.form-group` without `checkbox-label`.** `.form-group label` is `display: block` and `.form-group input` is `width: 100%`, so a bare `<input type="checkbox">` becomes a full-width bar with its text on the next line. Use `<label className="checkbox-label">` (12).
 15. **A line's delivery fee is only ever computed by `resolveLineDelivery`.** Never call `computeDeliveryFee` or multiply a per-km rate by hand in the cart, the proforma or the order path. `confirmOrder` and `priceCartItems` must agree, or the invoice stops matching the order (10.22). The same applies to the "is delivery included?" test: it is always `item.includeDelivery !== false`, never a truthiness check, because pre-v5.2 carts have no field at all and must keep charging delivery.
@@ -1443,9 +1446,52 @@ Read this before touching any code. It prevents the most common mistakes.
 - **"The buyer went to the proforma and now can't order":** that is what `handleBackToPurchase` is for. It closes the document, re-prices and re-opens the cart with `is-returned` on the "To Purchase" step. If the button only closes the overlay, you have restored the old broken behaviour (10.5).
 
 ### 19.4 Known limitations (do not "fix" without discussion)
-- Passwords stored in plaintext - demo only.
+- **Supabase is still a shared key/value store.** The app hashes passwords and enforces role/ownership rules in the client, but `public.escon_kv` uses permissive anon RLS and does not use Supabase Auth. A determined client can still read/write the shared rows. Production hardening requires Supabase Auth, per-role tables and RLS policies that do not trust the browser.
+- **Payments are test-mode only.** Telebirr, Awash Birr, CBE Birr, card, PSS and PayPal appear in the UI, but no provider API or server-side verification is connected. Wallet top-ups and workflow payments must not be treated as real settlements.
+- **`supabase/seed.sql` still contains demo plain-text passwords** for reproducibility. The first app load hashes them before they are used or re-pushed, but rotate/remove demo credentials before a real deployment.
 - No custom backend; localStorage is the offline cache (~5 MB limit; base64 product photos are the main consumer). Supabase mirrors shared data when configured.
 - OSRM + Nominatim are free public servers - rate limits and occasional outages are expected; fallbacks already exist.
+
+### 19.5 Security, workflow and payment hardening (current working tree)
+
+Implemented in response to the E-SCON 5.0 audit. No new framework or paid service
+was added.
+
+- **Passwords.** New `src/lib/password.ts` hashes passwords with a per-account
+  salt and 2,048 SHA-256 iterations (`escon1$iterations$salt$hash`). It is pure
+  JavaScript because Jest/jsdom has no `crypto.subtle`. Login, registration,
+  supplier create/edit, cloud merges and session restore all use it; legacy
+  plain-text accounts are upgraded on first load or first successful sign-in.
+  `currentUser` is persisted without the password and rehydrated from `users`.
+- **Order authorization.** `handleUpdateOrderStatus` now requires a signed-in
+  user and checks customer ownership, supplier ownership (via the company's
+  `userId`) or the assigned transporter. Admins keep an override. Non-admins can
+  only take the exact next workflow step their role owns, and cancellation is
+  limited to the submitted/reviewing stages.
+- **No skipped steps.** New orders always start at `submitted`, including
+  orders placed through the Customer Workflow. The supplier review, quotation,
+  customer proforma approval and payment confirmation are no longer skipped when
+  a payment method is supplied. Workflow wallet payment is deferred: the wallet
+  is charged when the order reaches `payment_confirmed`, and an insufficient
+  balance blocks that step.
+- **Transporter/workflow sync.** Claiming a claimable job marks the order
+  `transporter_assigned`; starting transit sets `delivery_in_transit`; delivery
+  keeps the commercial workflow at `delivery_in_transit` so the customer can
+  confirm receipt. Transport jobs are only offered once the workflow reaches
+  `materials_preparing` (legacy `confirmed`/`shipped` rows keep working).
+- **Customer Workflow.** Per-item minimum quantity and stock are enforced on
+  change and submit, live GPS now follows any non-delivered assigned job, and
+  the GPS step captures delivery address, required date and special instructions.
+  Payment offers wallet, Telebirr, Awash Birr, CBE Birr, card, PSS, PayPal, bank
+  and cash on delivery, with an explicit test-mode notice.
+- **Wallet top-up.** Provider buttons are labelled as simulations; the ledger
+  and notification say "test mode" and no real provider transaction is claimed.
+- **Guest stock privacy.** Guests see availability bands only, not exact stock.
+- **Verification.** `npx tsc --noEmit`, `CI=true npm test -- --watchAll=false`
+  (7 suites / 136 tests) and `npm run build` all pass.
+
+Remaining production blockers are listed in 19.4 (Supabase Auth/RLS, provider
+credentials and server-side settlement).
 
 ---
 
@@ -1456,7 +1502,27 @@ The app's user-facing labels are unchanged; the Android build carries `versionCo
 [`android/app/build.gradle`](../android/app/build.gradle). The PWA's cache-bust
 switch is `VERSION` at the top of [`public/sw.js`](../public/sw.js).
 
-### v5.3.0 - Order workflow, GPS planning tools and order management (current)
+### v5.3.1 - Security, workflow authorization and payment hardening (current)
+- **Passwords.** New `src/lib/password.ts` stores salted, iterated SHA-256
+  hashes (`escon1$...`) and upgrades legacy plain-text accounts on load or first
+  sign-in. Sessions persist `currentUser` without the password and rehydrate it.
+- **Order authorization.** `handleUpdateOrderStatus` checks login, ownership
+  (customer, supplier company or assigned transporter) and the exact next step
+  for the role; admins keep an override. New orders always start at `submitted`.
+- **Payments & transport.** Workflow wallet payment is charged at
+  `payment_confirmed` (insufficient balance blocks the step). Claiming a job
+  assigns the transporter, transit starts delivery, and delivery keeps the
+  customer able to confirm receipt. Jobs appear only after `materials_preparing`.
+- **Customer Workflow.** Per-material minimum/stock validation, delivery
+  address/date/instructions, live GPS for any assigned non-delivered job, and
+  wallet/Telebirr/Awash/CBE/card/PSS/PayPal/bank/COD options marked test mode.
+- **Privacy.** Guests see availability bands, not exact stock.
+- **Verification & release.** `npx tsc --noEmit`, 7 Jest suites / 136 tests,
+  `npm run build`, `npx cap sync android`, Android debug/release/AAB builds,
+  `aapt` (`versionCode 33` / `versionName 5.3.1`), AAB `jarsigner`, APK
+  `apksigner`; `sw.js` `VERSION` is `e-scon-v5.3.1`.
+
+### v5.3.0 - Order workflow, GPS planning tools and order management (previous)
 - **Canonical order workflow.** Ten statuses from submission to completion, with
   role-aware **Advance** actions and 10-step timelines in customer, supplier,
   admin, transporter and mobile views. Legacy pending/confirmed/shipped/delivered
@@ -2013,7 +2079,16 @@ this release changed an existing feature or its behaviour.
 
 ---
 
-## E-SCON 5.3.0 (current release)
+## E-SCON 5.3.1 (current release)
+
+- **Security:** salted/iterated SHA-256 password storage with legacy upgrade, password-free persisted sessions, client-side order ownership/exact-next-step enforcement, and guest stock privacy.
+- **Workflow/payments:** new orders start `submitted`; wallet is charged at `payment_confirmed`; transporter claim sets assignment; transport eligibility starts at `materials_preparing`; delivery stays at `delivery_in_transit` until the customer confirms receipt.
+- **Customer Workflow:** per-material minimum/stock validation, delivery address/date/instructions, live GPS fixed for all assigned non-delivered orders, and payment providers clearly labelled test mode.
+- **Versioning/artifacts:** `versionCode 33` / `versionName 5.3.1`, service worker `e-scon-v5.3.1`; debug APK, signed release APK and signed AAB refreshed at the repo root. Verification: typecheck, 7 suites / 136 tests, production build, `cap sync`, Android debug/release/AAB builds, `aapt`, `jarsigner` and `apksigner`.
+
+---
+
+## E-SCON 5.3.0 (previous release)
 
 - **Canonical 10-step workflow:** `submitted`  to  `order_completed`, with role-aware **Advance** buttons and 10-step `OrderTimeline` views for customers, suppliers, admins, transporters and mobile orders. Legacy pending/confirmed/shipped/delivered statuses are mirrored; the pure rules live in `src/lib/orderWorkflow.ts` with tests in `src/lib/orderWorkflow.test.ts`.
 - **GPS map tools:** material search, nearby radius, explicit warehouse pins/popups, a customer project pin on map click, straight-line distance from the saved/project/map-centre origin, and nearby supplier comparison of up to 3 suppliers (product count, average price, transport estimate). The OSRM route line, road distance and auto transport cost remain.

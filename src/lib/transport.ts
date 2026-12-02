@@ -8,6 +8,7 @@ import {
   TransportJobStatus,
   User,
 } from '../types';
+import { workflowStatusIndex, workflowStatusOf } from './orderWorkflow';
 
 export const TRANSPORT_STATUS_LABELS: Record<TransportJobStatus, string> = {
   requested: 'Requested',
@@ -106,11 +107,22 @@ export const orderWeightTons = (material: Material | undefined, quantity: number
 export const jobStatus = (order: Order): TransportJobStatus =>
   order.transportStatus || 'requested';
 
-/** Confirmed/shipped orders that still need a truck (or already have one). */
-export const isTransportEligible = (order: Order): boolean =>
-  (order.status === 'confirmed' || order.status === 'shipped')
-  && jobStatus(order) !== 'delivered'
-  && (order.deliveryIncluded !== false || (order.transportCost || 0) > 0);
+/**
+ * Orders that still need a truck (or already have one).
+ *
+ * New workflow orders only become available once the supplier has reached
+ * "materials preparing", so a transporter cannot be assigned before review,
+ * quotation, proforma approval and payment. Legacy rows without an explicit
+ * workflow status keep the previous confirmed/shipped behaviour.
+ */
+export const isTransportEligible = (order: Order): boolean => {
+  if (jobStatus(order) === 'delivered') return false;
+  if (order.deliveryIncluded === false && (order.transportCost || 0) <= 0) return false;
+  if (order.workflowStatus) {
+    return workflowStatusIndex(workflowStatusOf(order)) >= workflowStatusIndex('materials_preparing');
+  }
+  return order.status === 'confirmed' || order.status === 'shipped';
+};
 
 /** Jobs no transporter has claimed yet. */
 export const availableTransportRequests = (orders: Order[]): Order[] =>
