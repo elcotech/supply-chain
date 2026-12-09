@@ -44,7 +44,7 @@ path-based request, configure a single-page-app fallback to `index.html`.
 `public/sw.js` is a **custom** service worker. To push a new version to every
 installed user without touching their data:
 
-1. Bump `VERSION` at the top of `public/sw.js` (currently `e-scon-v5.3.1` after this release).
+1. Bump `VERSION` at the top of `public/sw.js` (currently `e-scon-v5.4.0` after this release).
 2. Deploy the new `build/`.
 
 On `activate` the worker deletes old cache buckets, and `skipWaiting()` /
@@ -64,7 +64,7 @@ Summary:
 ```powershell
 npm run build
 npx cap sync android
-# bump versionCode/versionName + sw.js VERSION, then (current release targets versionCode 33 / 5.3.1 + sw.js e-scon-v5.3.1):
+# bump versionCode/versionName + sw.js VERSION, then (current release targets versionCode 34 / 5.4.0 + sw.js e-scon-v5.4.0):
 gradle bundleRelease --no-daemon --init-script "...\builddir-init.gradle"
 ```
 
@@ -92,16 +92,16 @@ For a quick internal install, build a debug APK and use `adb install`
 - [ ] `npm run build` succeeds.
 - [ ] `npx cap sync android` completed; root `E-SCON-debug.apk`, `E-SCON-release.apk`, `E-SCON-release.aab` rebuilt/refreshed.
 - [ ] `.env.local` is either absent or contains the intended Supabase URL/anon key (never committed); `supabase/schema.sql` has been run so the table and Realtime publication exist.
-- [ ] `public/sw.js` `VERSION` bumped (e-scon-v5.3.1).
-- [ ] Android `versionCode` / `versionName` bumped (for Play uploads; this release is 33 / "5.3.1").
+- [ ] `public/sw.js` `VERSION` bumped (e-scon-v5.4.0).
+- [ ] Android `versionCode` / `versionName` bumped (for Play uploads; this release is 34 / "5.4.0").
 - [ ] Web `build/` deployed over HTTPS.
 - [ ] Signed `.aab` uploaded and tested on the internal track.
 - [ ] Privacy policy URL live and pasted into the Play Console.
 
-For 5.3.1, verification passed for `npx tsc --noEmit`, 7 Jest suites / 136 tests,
+For 5.4.0, verification passed for `npx tsc --noEmit`, 7 Jest suites / 136 tests,
 `npm run build`, `npx cap sync android`, Android `assembleDebug`,
-`assembleRelease` and `bundleRelease`, `aapt` (`versionCode 33` /
-`versionName 5.3.1`), AAB `jarsigner`, and both APKs with `apksigner`.
+`assembleRelease` and `bundleRelease`, `aapt` (`versionCode 34` /
+`versionName 5.4.0`), AAB `jarsigner`, and both APKs with `apksigner`.
 
 ---
 

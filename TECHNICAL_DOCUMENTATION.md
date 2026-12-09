@@ -1,8 +1,9 @@
-# E-SCON 5.3.1 - Ethio-Supply Chain Optimization Network
+# E-SCON 5.4.0 - Ethio-Supply Chain Optimization Network
 
 ##  Technical Documentation
 
-> **Version:** 5.3.1 (hashed passwords, enforced order authorization and exact-next workflow steps, deferred wallet payment, transporter/workflow sync, Customer Workflow delivery details, guest stock privacy and test-mode payment providers)
+> **Version:** 5.4.0 (five-portal navigation aligned to the E-SCON note specification - Administration, Supplier, Customer / Contractor, Logistics / Transporter and Guest / Public - with new admin GIS Map & Locations and Verification & Approvals views and spec-aligned menus)
+> **Previous:** 5.3.1 (hashed passwords, enforced order authorization and exact-next workflow steps, deferred wallet payment, transporter/workflow sync, Customer Workflow delivery details, guest stock privacy and test-mode payment providers)
 > **Previous:** 5.3.0 (canonical 10-step order workflow with role-aware Advance actions and timelines, GPS map search/radius/warehouse/project/compare tools, selected-line cart submission, and itemised payment/tracking dashboards)
 > **Previous:** 5.2.0 (map multi-item cart with checkboxes/quantity steppers, compact distance and city chips, and explicit supplier edit permissions for their own profile, location, products, prices and stock; plus in-app Python chart reports, map-first supplier locations, receipt-style PDF order documents and Python CSV/JSON chart analysis, all-device cross-compatibility and the reference dashboards)
 > **Previous:** 5.1.0 (multi-item supplier storefront carts and in-app Python chart reports)
@@ -26,7 +27,7 @@
 7. [Data Models](#7-data-models)
 8. [State Management](#8-state-management)
 9. [Persistence (localStorage)](#9-persistence-localstorage)
-10. [Key Features & How They Work](#10-key-features--how-they-work) - including [10.5 Cart & checkout](#105-cart--checkout), [10.7 Proforma invoice](#107-proforma-invoice-new), [10.21 Whole-cart proforma](#1021-whole-cart-proforma-invoice-new-in-v52-single-supplier-again-from-v56), [10.22 Per-line delivery pricing](#1022-per-line-delivery-pricing-new-in-v52), [10.23 Single-supplier cart](#1023-single-supplier-cart-v56), [10.24 Branding, screenshots & search polish](#1024-branding-screenshots--search-polish-v58v60) and [10.26 Cart/order UX, locations & one-page proforma](#1026-cartorder-ux-locations--one-page-proforma-v65), plus [10.27 Cart-first ordering](#1027-cart-first-ordering-v610), [10.30 Marketplace](#1030-marketplace-v617), [10.31 Analytics & Insights](#1031-analytics--insights-v617), [10.32 Copilot AI](#1032-copilot-ai-v617), [10.34 Map-first locations, PDF receipts & Python analytics](#1034-map-first-locations-pdf-receipts--python-analytics-v501) and [10.35 Order workflow, GPS map tools & order management](#1035-order-workflow-gps-map-tools--order-management-v530)
+10. [Key Features & How They Work](#10-key-features--how-they-work) - including [10.5 Cart & checkout](#105-cart--checkout), [10.7 Proforma invoice](#107-proforma-invoice-new), [10.21 Whole-cart proforma](#1021-whole-cart-proforma-invoice-new-in-v52-single-supplier-again-from-v56), [10.22 Per-line delivery pricing](#1022-per-line-delivery-pricing-new-in-v52), [10.23 Single-supplier cart](#1023-single-supplier-cart-v56), [10.24 Branding, screenshots & search polish](#1024-branding-screenshots--search-polish-v58v60) and [10.26 Cart/order UX, locations & one-page proforma](#1026-cartorder-ux-locations--one-page-proforma-v65), plus [10.27 Cart-first ordering](#1027-cart-first-ordering-v610), [10.30 Marketplace](#1030-marketplace-v617), [10.31 Analytics & Insights](#1031-analytics--insights-v617), [10.32 Copilot AI](#1032-copilot-ai-v617), [10.34 Map-first locations, PDF receipts & Python analytics](#1034-map-first-locations-pdf-receipts--python-analytics-v501) [10.35 Order workflow, GPS map tools & order management](#1035-order-workflow-gps-map-tools--order-management-v530) and [10.36 Five-portal navigation](#1036-five-portal-navigation-v540)
 11. [Third-Party Integrations](#11-third-party-integrations)
 12. [Styling System & Themes](#12-styling-system--themes)
 13. [Responsive / Mobile / Touch Design](#13-responsive--mobile--touch-design)
@@ -1062,6 +1063,28 @@ Customer workflow payment/tracking panels show selected items total, transport
 cost, grand total, payment method, unique `orderNumber`, status, live transporter
 GPS and receipt/proof-of-delivery confirmation.
 
+### 10.36 Five-portal navigation (v5.4.0)
+
+The role menus are defined once in [`src/lib/menu.ts`](../src/lib/menu.ts) and
+mirror the *E-SCON note* portal specification item for item. `menuForRole`
+maps the signed-in `UserRole` (`admin`, `company`, `customer`, `transporter`,
+otherwise `guest`) to one of five portals; the same `MENUS` record powers the
+desktop workspace sidebar, the mobile chips / More sheet and the guest
+public-view router.
+
+| Portal | Key | Entries | Notes |
+| --- | --- | --- | --- |
+| Administration (navy) | `admin` | 19 | Dashboard, users, suppliers, customers, materials, **GIS Map & Locations**, logistics, orders, finance, AI, reports, **Verification & Approvals**, communications, security, settings, support, notifications, account settings |
+| Supplier (green) | `supplier` | 18 | Dashboard, profile, verification, products, catalogue, prices, inventory, customer requests, quotations, orders, logistics, GIS location, payments, reviews, messages, reports, notifications, settings |
+| Customer / Contractor (blue) | `customer` | 20 | Dashboard, profile, projects, marketplace, supplier directory, GIS map, price comparison, cart, RFQ, orders, proforma, delivery, payments, invoices, reviews, messages, notifications, analytics, help, settings |
+| Logistics / Transporter (purple) | `transporter` | 12 | Dashboard, company profile, fleet, drivers, delivery requests, transport quotations, route & distance, live GPS, shipment management, proof of delivery, earnings, analytics |
+| Guest / Public (orange) | `guest` | 11 | Homepage, browse materials, find suppliers, supplier map, price comparison, transport services, order tracking, FAQs & contact, register, contact |
+
+Every `MenuSection` has an `id`, `label`, `icon` and `hint`; guest entries also
+carry a `page` that the guest router follows. New admin `gis` and `verification`
+sections are implemented in `AdminWorkspace.renderGIS` / `renderVerification`.
+Logout remains in the header account menu and the mobile More sheet.
+
 ---
 
 ## 11. Third-Party Integrations
@@ -1502,7 +1525,26 @@ The app's user-facing labels are unchanged; the Android build carries `versionCo
 [`android/app/build.gradle`](../android/app/build.gradle). The PWA's cache-bust
 switch is `VERSION` at the top of [`public/sw.js`](../public/sw.js).
 
-### v5.3.1 - Security, workflow authorization and payment hardening (current)
+### v5.4.0 - Five-portal navigation aligned to the E-SCON specification (current)
+- **Menus.** `src/lib/menu.ts` rewritten to match the *E-SCON note*: Administration
+  (19), Supplier (18), Customer / Contractor (20), Logistics / Transporter (12)
+  and Guest / Public (11) entries, with the note's labels, order and hints.
+- **Administration.** New **GIS Map & Locations** register (business coordinates,
+  cities, coverage) and **Verification & Approvals** queue (pending suppliers
+  and transporters), plus Material Management, Payment & Finance, AI & Smart
+  Analytics and Customer Support mapped to their views.
+- **Supplier / Customer.** Supplier now exposes Material Catalogue, Logistics
+  Coordination, Reports, Notifications and Settings; Customer adds Help & Support,
+  Messages and Settings alongside the full procurement menu.
+- **Logistics / Guest.** The logistics menu covers the full transporter set; the
+  guest menu follows the orange public portal through to registration.
+- **Verification & release.** `npx tsc --noEmit`, 7 Jest suites / 136 tests,
+  `npm run build`, `npx cap sync android`, Android `assembleDebug`,
+  `assembleRelease` and `bundleRelease`, `aapt` (`versionCode 34` /
+  `versionName 5.4.0`), AAB `jarsigner`, APK `apksigner`; `sw.js` `VERSION` is
+  `e-scon-v5.4.0`.
+
+### v5.3.1 - Security, workflow authorization and payment hardening (previous)
 - **Passwords.** New `src/lib/password.ts` stores salted, iterated SHA-256
   hashes (`escon1$...`) and upgrades legacy plain-text accounts on load or first
   sign-in. Sessions persist `currentUser` without the password and rehydrate it.
@@ -2079,7 +2121,16 @@ this release changed an existing feature or its behaviour.
 
 ---
 
-## E-SCON 5.3.1 (current release)
+## E-SCON 5.4.0 (current release)
+
+- **Five portals:** `src/lib/menu.ts` now mirrors the *E-SCON note* specification for Administration (19 entries), Supplier (18), Customer / Contractor (20), Logistics / Transporter (12) and Guest / Public (11).
+- **Administration:** adds **GIS Map & Locations** (`renderGIS`) and **Verification & Approvals** (`renderVerification`) plus Material Management, Payment & Finance, AI & Smart Analytics and Customer Support.
+- **Supplier / Customer / Logistics / Guest:** spec-aligned labels and order, with Supplier Catalogue/Logistics/Reports/Notifications/Settings and Customer Help/Messages/Settings wired to existing views.
+- **Versioning/artifacts:** `versionCode 34` / `versionName 5.4.0`, service worker `e-scon-v5.4.0`; debug APK, signed release APK and signed AAB refreshed at the repo root. Verification: typecheck, 7 suites / 136 tests, production build, `cap sync`, Android debug/release/AAB builds, `aapt`, `jarsigner` and `apksigner`.
+
+---
+
+## E-SCON 5.3.1 (previous release)
 
 - **Security:** salted/iterated SHA-256 password storage with legacy upgrade, password-free persisted sessions, client-side order ownership/exact-next-step enforcement, and guest stock privacy.
 - **Workflow/payments:** new orders start `submitted`; wallet is charged at `payment_confirmed`; transporter claim sets assignment; transport eligibility starts at `materials_preparing`; delivery stays at `delivery_in_transit` until the customer confirms receipt.

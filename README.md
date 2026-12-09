@@ -1,10 +1,12 @@
-# E-SCON 5.3.1 - Ethio-Supply Chain Optimization Network
+# E-SCON 5.4.0 - Ethio-Supply Chain Optimization Network
 
 > **AI-Powered Integrated Supply Chain Network** - Mobile App + Web Platform + Global Network
 >
 > Brand: Deep navy, professional blue, white and restrained gold. Clean, modern, professional and consistent across all devices.
 
 A single-page React + TypeScript platform connecting Ethiopian suppliers and customers: live product search, a filterable marketplace, GIS supplier mapping with driving routes, distance & transport-cost calculation, a canonical 10-step order workflow with role-aware tracking, VAT-exclusive product pricing with one configurable VAT calculated on the whole cart at checkout, role-aware analytics, a data-grounded on-device Copilot, editable demo data, an admin data manager, supplier & customer dashboards, product photos, CSV exports for suppliers and admins, and a global live date/time widget with invert-color & transparency toggles.
+
+The platform is organised into **five role portals** — Administration (navy), Supplier (green), Customer / Contractor (blue), Logistics / Transporter (purple) and Guest / Public (orange) — each with the main menu and sub-features defined in the *E-SCON note* specification. The role menus live in one place, `src/lib/menu.ts`.
 
 ##  Documentation
 
@@ -20,7 +22,16 @@ A single-page React + TypeScript platform connecting Ethiopian suppliers and cus
 
 
 
-## E-SCON 5.3.1 update (current release)
+## E-SCON 5.4.0 update (current release)
+
+- **Five-portal navigation:** the role menus are rewritten to match the *E-SCON note* portal specification item for item — **Administration** (19 entries), **Supplier** (18), **Customer / Contractor** (20), **Logistics / Transporter** (12) and **Guest / Public** (11). Labels, order and hints now mirror the note.
+- **Administration additions:** new **GIS Map & Locations** register (business coordinates, cities and coverage) and a **Verification & Approvals** queue (pending suppliers and transporters side by side), plus the note's Material Management, Payment & Finance, AI & Smart Analytics and Customer Support entries.
+- **Supplier additions:** the note's **Material Catalogue**, **Logistics Coordination**, **Reports**, **Notifications** and **Settings** entries are wired to the existing catalogue, delivery, analytics, messaging and profile views.
+- **Customer additions:** **Help & Support** (contact channels and quick links), **Messages**, **Settings** and the full procurement menu (marketplace, supplier directory, GIS map, price comparison, cart, RFQ, orders, proforma, delivery, payments, invoices and reviews).
+- **Logistics & Guest:** the transporter menu now exposes the full logistics set (dashboard, company profile, fleet, drivers, delivery requests, transport quotations, route & distance, live GPS, shipment management, proof of delivery, earnings and analytics). The guest menu follows the orange public portal: browse materials, find suppliers, supplier map, price comparison, transport services, order tracking, FAQs and registration.
+- **Versioning & release:** everything bumped to **5.4.0** — `versionCode 34`, `versionName "5.4.0"`, service worker `e-scon-v5.4.0`. Verification: `npx tsc --noEmit`, 7 Jest suites / 136 tests, `npm run build`, `npx cap sync android`, Android `assembleDebug` / `assembleRelease` / `bundleRelease`; `aapt` confirms `versionCode 34` / `versionName 5.4.0`; `apksigner` verifies both APKs and `jarsigner` verifies the AAB. All artifacts refreshed at the repo root as `E-SCON-debug.apk`, `E-SCON-release.apk` and `E-SCON-release.aab`.
+
+## E-SCON 5.3.1 update (previous release)
 
 - **Password security:** new `src/lib/password.ts` stores salted, iterated SHA-256 hashes. Legacy plain-text accounts upgrade on load or first sign-in, and persisted sessions no longer contain the password.
 - **Order authorization:** status changes require login, verify customer/supplier/transporter ownership, and only allow the exact next step for the role. Admins keep an override; new orders always start at `submitted`.

@@ -842,6 +842,76 @@ const AdminWorkspace: React.FC<WorkspaceProps> = props => {
     </>
   );
 
+  const renderGIS = () => {
+    const located = companies.filter(c => Number.isFinite(c.lat) && Number.isFinite(c.lng));
+    const cities = Array.from(new Set(companies.map(c => c.city).filter(Boolean)));
+    const cols: Column<Company>[] = [
+      { key: 'name', header: 'Business', value: c => c.name, render: c => <div className="ws-cell-stack"><strong>{c.name}</strong><small>{c.city || '-'}</small></div> },
+      { key: 'type', header: 'Type', value: () => 'Supplier' },
+      { key: 'lat', header: 'Latitude', align: 'right', value: c => c.lat, render: c => Number.isFinite(c.lat) ? c.lat.toFixed(5) : '-' },
+      { key: 'lng', header: 'Longitude', align: 'right', value: c => c.lng, render: c => Number.isFinite(c.lng) ? c.lng.toFixed(5) : '-' },
+      { key: 'location', header: 'Address', value: c => c.location || '-' },
+    ];
+    return (
+      <>
+        <SectionHeader eyebrow={t('Administration')} title="GIS Map & Locations" hint="Supplier and project locations, GPS coordinates and geographic coverage." />
+        <KpiGrid>
+          <Kpi label="Businesses" value={companies.length} icon="🏢" />
+          <Kpi label="Mapped" value={located.length} icon="📍" tone="good" />
+          <Kpi label="Cities" value={cities.length} icon="🗺️" />
+          <Kpi label="Products" value={materials.length} icon="📦" />
+        </KpiGrid>
+        <Panel title="Location register">
+          <DataTable rows={companies} columns={cols} searchText={c => `${c.name} ${c.city} ${c.location}`} exportName="gis_locations" pageSize={12} />
+        </Panel>
+      </>
+    );
+  };
+
+  const renderVerification = () => {
+    const pendingCompanies = companies.filter(c => c.complianceStatus !== 'compliant');
+    const pendingTransporters = transporterProfiles.filter(p => !p.verified);
+    return (
+      <>
+        <SectionHeader eyebrow={t('Administration')} title="Verification & Approvals" hint="Supplier licences, documents and transport operator approvals." />
+        <KpiGrid>
+          <Kpi label="Pending suppliers" value={pendingCompanies.length} icon="🏢" tone="warn" />
+          <Kpi label="Pending transporters" value={pendingTransporters.length} icon="🚛" tone="warn" />
+          <Kpi label="Compliant suppliers" value={companies.filter(c => c.complianceStatus === 'compliant').length} icon="✅" tone="good" />
+          <Kpi label="Verified transporters" value={transporterProfiles.filter(p => p.verified).length} icon="✅" tone="good" />
+        </KpiGrid>
+        <div className="ws-grid-2">
+          <Panel title="Supplier approvals">
+            {pendingCompanies.length === 0 ? <EmptyState icon="✅" title="All suppliers verified" text="No supplier approvals are waiting." /> : (
+              <ul className="ws-feed">
+                {pendingCompanies.slice(0, 12).map(c => (
+                  <li key={c.id}>
+                    <span className="ws-feed-icon">🏢</span>
+                    <div><strong>{c.name}</strong><small>{c.city || '-'} · TIN {c.tinNumber || '-'}</small></div>
+                    <button className="btn btn-secondary btn-sm" onClick={() => onSection('suppliers')}>{t('Review')}</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          <Panel title="Transport approvals">
+            {pendingTransporters.length === 0 ? <EmptyState icon="✅" title="All transporters verified" text="No transport approvals are waiting." /> : (
+              <ul className="ws-feed">
+                {pendingTransporters.slice(0, 12).map(p => (
+                  <li key={p.id}>
+                    <span className="ws-feed-icon">🚛</span>
+                    <div><strong>{p.companyName}</strong><small>{p.city || '-'} · {p.vehicles?.length || 0} vehicles</small></div>
+                    <button className="btn btn-secondary btn-sm" onClick={() => onSection('transporters')}>{t('Review')}</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+      </>
+    );
+  };
+
   const renderSection = () => {
     switch (section) {
       case 'home': return renderHome();
@@ -852,6 +922,12 @@ const AdminWorkspace: React.FC<WorkspaceProps> = props => {
       case 'transporters': return renderTransporters();
       case 'logistics': return renderLogistics();
       case 'products': return renderProducts();
+      case 'materials': return renderProducts();
+      case 'gis': return renderGIS();
+      case 'verification': return renderVerification();
+      case 'communications': return renderNotifications();
+      case 'support': return renderComplaints();
+      case 'account-settings': return renderSettings();
       case 'prices': return renderPrices();
       case 'rfqs': return renderRfqs();
       case 'orders': return renderOrders();

@@ -1,4 +1,4 @@
-# E-SCON 5.3.1 - User Guide
+# E-SCON 5.4.0 - User Guide
 
 **E-SCON** (Ethio-Supply Chain Optimization Network) connects **suppliers** with
 **customers** in Ethiopia. You can search for products, see suppliers on a map,
@@ -22,6 +22,20 @@ This guide is for the people who *use* the app. For how it is built, see
 
 A **Guest / Public View** lets anyone browse featured materials, public prices, market insights and the supplier map without registering. You can use E-SCON in a normal browser, or install it as an app on your phone
 (see 9).
+
+### The five portals
+
+E-SCON is organised into five portals, each with its own colour and menu. Your
+account type decides which portal you see (the **More** sheet on a phone shows
+the same menu). **Logout** is in the header account menu.
+
+| Portal | Colour | Main menu highlights |
+| --- | --- | --- |
+| **Administration** | Navy | Dashboard, User / Supplier / Customer / Material Management, GIS Map & Locations, Logistics, Orders & Procurement, Payment & Finance, AI & Smart Analytics, Reports, Verification & Approvals, Notifications & Communication, Security, System Settings, Customer Support |
+| **Supplier** | Green | Dashboard, Profile, Business Verification, Product / Catalogue / Price / Inventory Management, Customer Requests, Quotations, Order Management, Logistics Coordination, GIS Location, Payments & Earnings, Reviews, Messages, Reports, Notifications, Settings |
+| **Customer / Contractor** | Blue | Dashboard, Profile, Projects, Material Marketplace, Supplier Directory, GIS Map, Smart Price Comparison, Cart, RFQ & Quotations, Orders, Proforma Invoices, Logistics & Delivery, Payment & Finance, Invoices & Receipts, Reviews, Messages, Notifications, Reports & Analytics, Help & Support, Settings |
+| **Logistics / Transporter** | Purple | Logistics Dashboard, Company Profile, Vehicle & Fleet, Drivers, Delivery Requests, Transport Quotations, Route & Distance, Live GPS, Shipment Management, Proof of Delivery, Payments & Earnings, Analytics |
+| **Guest / Public** | Orange | Homepage, Browse Materials, Find Suppliers, Supplier Map, Price Comparison, Transport Services, Order Tracking, FAQs & Contact, Register |
 
 ---
 

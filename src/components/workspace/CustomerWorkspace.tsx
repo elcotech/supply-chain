@@ -1563,6 +1563,38 @@ const CustomerWorkspace: React.FC<WorkspaceProps> = props => {
     );
   };
 
+  const renderHelp = () => (
+    <>
+      <SectionHeader
+        eyebrow={t('Customer')}
+        title="Help & Support"
+        hint="Get assistance with orders, quotations, payments and delivery."
+        actions={<button className="btn btn-primary btn-sm" onClick={() => onNavigate('info')}>{t('Help centre')}</button>}
+      />
+      <div className="ws-grid-2">
+        <Panel title="Contact E-SCON">
+          <ul className="ws-detail-list">
+            <li><span>Phone</span><strong>+251 900 000 000</strong></li>
+            <li><span>Email</span><strong>support@escon.et</strong></li>
+            <li><span>Hours</span><strong>Mon-Sat, 8:00-18:00 EAT</strong></li>
+          </ul>
+          <div className="ws-row-actions" style={{ marginTop: 10 }}>
+            <button className="btn btn-secondary btn-sm" onClick={() => onNavigate('info')}>{t('How it works')}</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => onSection('notifications')}>{t('Notifications')}</button>
+          </div>
+        </Panel>
+        <Panel title="Quick links">
+          <div className="ws-row-actions">
+            <button className="btn btn-secondary btn-sm" onClick={() => onSection('orders')}>{t('My orders')}</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => onSection('proforma')}>{t('Proforma invoices')}</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => onSection('delivery')}>{t('Track delivery')}</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => onSection('rfq')}>{t('Request quotation')}</button>
+          </div>
+        </Panel>
+      </div>
+    </>
+  );
+
   const renderSectionBody = () => {
     switch (section) {
       case 'workflow': return <CustomerWorkflow {...props} />;
@@ -1587,7 +1619,9 @@ const CustomerWorkspace: React.FC<WorkspaceProps> = props => {
       case 'documents': case 'favorites': return renderDocuments();
       case 'reviews': return renderReviews();
       case 'analytics': case 'reports': return renderAnalytics();
-      case 'notifications': return renderNotifications();
+      case 'notifications': case 'messages': return renderNotifications();
+      case 'help': return renderHelp();
+      case 'settings': return renderProfile();
       case 'orders': return renderTracking();
       default: return renderDashboard();
     }

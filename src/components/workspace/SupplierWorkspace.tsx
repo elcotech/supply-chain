@@ -1192,6 +1192,11 @@ const SupplierWorkspace: React.FC<WorkspaceProps> = props => {
       case 'verification': return renderVerification();
       case 'locations': return renderLocations();
       case 'products': return renderProducts();
+      case 'catalogue': return renderProducts();
+      case 'logistics': return renderDelivery();
+      case 'reports': return renderAnalytics();
+      case 'notifications': return renderMessages();
+      case 'settings': return renderProfile();
       case 'inventory': return renderInventory();
       case 'prices': return renderPrices();
       case 'rfqs': return renderRfqs();

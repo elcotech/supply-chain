@@ -115,13 +115,13 @@ $env:JAVA_HOME = "C:\Users\ETHIOMK\escon-tools\jdk17\jdk-17.0.20.1+1"
   `C:\Users\ETHIOMK\escon-build\_app\outputs\...`.
 - **Repo-root artifacts (current):** `E-SCON-debug.apk`, `E-SCON-release.apk`,
   and `E-SCON-release.aab` at the repository root were refreshed from rebuilt
-  outputs for 5.3.1 (`versionCode 33` / `versionName 5.3.1`). `aapt` confirms
+  outputs for 5.4.0 (`versionCode 34` / `versionName 5.4.0`). `aapt` confirms
   the versions, `jarsigner` verified the AAB and `apksigner` verified both APKs.
   Keep `versionCode`/`versionName` in sync for Play uploads.
 - **SHA-256 (repo-root artifacts):**
-  - `E-SCON-debug.apk` - `98e22059ad80df321e1e72c39a1e1b833842c77a5c2fade2caba126f5072ae91`
-  - `E-SCON-release.apk` - `2f1e59827eae8b5326947459242b7b7057cb56ef9b8caffc1fb19523d593e40d`
-  - `E-SCON-release.aab` - `5434771c1280971a440dd5f0be90cea912c31237f7a9a9113111f4af269252fe`
+  - `E-SCON-debug.apk` - `36fc28ae25348ce44841e460de28f11e9f6f2347e0d1f39a98f74bb3863f10d4`
+  - `E-SCON-release.apk` - `d5ee6919dc26a2f54018d6c0464cfa8dcfec131ccbb83580c049313943fe95cf`
+  - `E-SCON-release.aab` - `dc1e9d542b6bb1d64be40d29592003178e40e6b8d0fa9de539bea4e706af80ef`
 
 ### Install on a connected phone
 
@@ -179,17 +179,17 @@ An **Android App Bundle** (`.aab`) is what Google Play requires.
 
 ## 7. Versioning
 
-The shipped build is currently **`versionCode 33` / `versionName "5.3.1"`**
+The shipped build is currently **`versionCode 34` / `versionName "5.4.0"`**
 (`android/app/build.gradle`). Before each Play Store upload, bump both:
 
 ```gradle
-versionCode 33         // integer, must increase every upload
-versionName "5.3.1"   // human-readable
+versionCode 34         // integer, must increase every upload
+versionName "5.4.0"   // human-readable
 ```
 
 Also bump `VERSION` at the top of [`public/sw.js`](../public/sw.js) so installed
 PWA clients purge their cached assets (this does **not** touch user data). Current
-value: `e-scon-v5.3.1`.
+value: `e-scon-v5.4.0`.
 
 ---
 
@@ -214,12 +214,12 @@ Only do this once; reuse the same keystore forever.
 
 - [ ] `npm run build` succeeds (`.env.local` is optional; without it the app stays local-only).
 - [ ] `npx cap sync android` run.
-- [ ] `versionCode` / `versionName` bumped (this release: 33 / "5.3.1").
-- [ ] `public/sw.js` `VERSION` bumped (e-scon-v5.3.1).
+- [ ] `versionCode` / `versionName` bumped (this release: 34 / "5.4.0").
+- [ ] `public/sw.js` `VERSION` bumped (e-scon-v5.4.0).
 - [ ] Launcher icons still match `public/logo512.png` (10).
-- [ ] `assembleDebug`, `assembleRelease` and `bundleRelease` succeed (all passed for 5.3.1).
+- [ ] `assembleDebug`, `assembleRelease` and `bundleRelease` succeed (all passed for 5.4.0).
 - [ ] `.aab` signature verified with `jarsigner`; debug and release APKs verified with `apksigner`.
-- [ ] `aapt dump badging` confirms `versionCode 33` / `versionName 5.3.1`.
+- [ ] `aapt dump badging` confirms `versionCode 34` / `versionName 5.4.0`.
 - [ ] Upload to Google Play Console (see
       [PLAY_STORE_LISTING.md](./PLAY_STORE_LISTING.md) and
       [PRIVACY_POLICY.md](./PRIVACY_POLICY.md)).
