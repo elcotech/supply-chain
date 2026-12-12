@@ -23,8 +23,6 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ({ menu, section, onSectio
     setDrawerOpen(false);
   };
 
-  const activeLabel = definition.sections.find(s => s.id === section)?.label || definition.title;
-
   return (
     <div className={'ws-shell' + (collapsed ? ' ws-shell-collapsed' : '') + ' ws-role-' + menu}>
       {drawerOpen && <div className="ws-drawer-backdrop" onClick={() => setDrawerOpen(false)} />}

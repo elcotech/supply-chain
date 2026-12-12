@@ -110,7 +110,7 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
         includeDelivery: includeTransport,
         distanceKm: estimate?.distanceKm,
       })),
-    [supplierProducts, selectedQty, estimate]
+    [supplierProducts, selectedQty, estimate, includeTransport]
   );
 
   const subtotal = selections.reduce((sum, line) => {
