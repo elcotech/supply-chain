@@ -48,6 +48,7 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
   const [findTerm, setFindTerm] = useState('');
   const [supplierId, setSupplierId] = useState('');
   const [selectedQty, setSelectedQty] = useState<Record<string, number>>({});
+  const [includeTransport, setIncludeTransport] = useState<boolean>(true);
   const [detailMaterial, setDetailMaterial] = useState<Material | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<WorkflowPaymentMethod>('bank');
@@ -106,7 +107,7 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
       .map(material => ({
         materialId: material.id,
         quantity: Math.floor(Number(selectedQty[material.id])),
-        includeDelivery: true,
+        includeDelivery: includeTransport,
         distanceKm: estimate?.distanceKm,
       })),
     [supplierProducts, selectedQty, estimate]
@@ -394,6 +395,10 @@ const CustomerWorkflow: React.FC<WorkspaceProps> = props => {
         </Panel>
 
         <Panel title="Selected items" subtitle={`${selections.length} line(s), ${selectedCount} unit(s)`}>
+          <label className="ws-inline-toggle">
+            <input type="checkbox" checked={includeTransport} onChange={e => setIncludeTransport(e.target.checked)} />
+            <span>{includeTransport ? 'INCLUDING TRANSPORT' : 'WITHOUT TRANSPORT'}</span>
+          </label>
           {selections.length === 0 ? <EmptyState icon="" title="Nothing selected" text="Tick the checkbox beside each item you want to order." /> : (
             <>
               <div className="table-scroll-container">

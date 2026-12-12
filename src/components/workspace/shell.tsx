@@ -84,23 +84,6 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ({ menu, section, onSectio
       </aside>
 
       <div className="ws-main">
-        <div className="ws-topstrip">
-          <button
-            type="button"
-            className="ws-menu-toggle"
-            aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={drawerOpen}
-            onClick={() => setDrawerOpen(o => !o)}
-          >
-            {drawerOpen ? '[X]' : ''}
-          </button>
-          <div className="ws-topstrip-title">
-            <strong>{t(activeLabel)}</strong>
-            <span>{t('An Integrated Construction Supply-Chain Network for Ethiopia and Beyond')}</span>
-          </div>
-          <div className="ws-topstrip-meta">EN</div>
-        </div>
-
         <div className="ws-mobile-sections" role="tablist" aria-label={t(definition.title) + ' ' + t('Menu')}>
           {definition.sections.map(item => (
             <button

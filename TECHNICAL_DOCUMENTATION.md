@@ -1,8 +1,8 @@
-# E-SCON 5.4.0 - Ethio-Supply Chain Optimization Network
+# E-SCON 5.4.1 - Ethio-Supply Chain Optimization Network
 
 ##  Technical Documentation
 
-> **Version:** 5.4.0 (five-portal navigation aligned to the E-SCON note specification - Administration, Supplier, Customer / Contractor, Logistics / Transporter and Guest / Public - with new admin GIS Map & Locations and Verification & Approvals views and spec-aligned menus)
+> **Version:** 5.4.1 (five-portal navigation aligned to the E-SCON note specification - Administration, Supplier, Customer / Contractor, Logistics / Transporter and Guest / Public - with new admin GIS Map & Locations and Verification & Approvals views and spec-aligned menus)
 > **Previous:** 5.3.1 (hashed passwords, enforced order authorization and exact-next workflow steps, deferred wallet payment, transporter/workflow sync, Customer Workflow delivery details, guest stock privacy and test-mode payment providers)
 > **Previous:** 5.3.0 (canonical 10-step order workflow with role-aware Advance actions and timelines, GPS map search/radius/warehouse/project/compare tools, selected-line cart submission, and itemised payment/tracking dashboards)
 > **Previous:** 5.2.0 (map multi-item cart with checkboxes/quantity steppers, compact distance and city chips, and explicit supplier edit permissions for their own profile, location, products, prices and stock; plus in-app Python chart reports, map-first supplier locations, receipt-style PDF order documents and Python CSV/JSON chart analysis, all-device cross-compatibility and the reference dashboards)
@@ -1063,7 +1063,7 @@ Customer workflow payment/tracking panels show selected items total, transport
 cost, grand total, payment method, unique `orderNumber`, status, live transporter
 GPS and receipt/proof-of-delivery confirmation.
 
-### 10.36 Five-portal navigation (v5.4.0)
+### 10.36 Five-portal navigation (v5.4.1)
 
 The role menus are defined once in [`src/lib/menu.ts`](../src/lib/menu.ts) and
 mirror the *E-SCON note* portal specification item for item. `menuForRole`
@@ -1525,7 +1525,7 @@ The app's user-facing labels are unchanged; the Android build carries `versionCo
 [`android/app/build.gradle`](../android/app/build.gradle). The PWA's cache-bust
 switch is `VERSION` at the top of [`public/sw.js`](../public/sw.js).
 
-### v5.4.0 - Five-portal navigation aligned to the E-SCON specification (current)
+### v5.4.1 - Five-portal navigation aligned to the E-SCON specification (current)
 - **Menus.** `src/lib/menu.ts` rewritten to match the *E-SCON note*: Administration
   (19), Supplier (18), Customer / Contractor (20), Logistics / Transporter (12)
   and Guest / Public (11) entries, with the note's labels, order and hints.
@@ -1540,9 +1540,9 @@ switch is `VERSION` at the top of [`public/sw.js`](../public/sw.js).
   guest menu follows the orange public portal through to registration.
 - **Verification & release.** `npx tsc --noEmit`, 7 Jest suites / 136 tests,
   `npm run build`, `npx cap sync android`, Android `assembleDebug`,
-  `assembleRelease` and `bundleRelease`, `aapt` (`versionCode 34` /
-  `versionName 5.4.0`), AAB `jarsigner`, APK `apksigner`; `sw.js` `VERSION` is
-  `e-scon-v5.4.0`.
+  `assembleRelease` and `bundleRelease`, `aapt` (`versionCode 35` /
+  `versionName 5.4.1`), AAB `jarsigner`, APK `apksigner`; `sw.js` `VERSION` is
+  `e-scon-v5.4.1`.
 
 ### v5.3.1 - Security, workflow authorization and payment hardening (previous)
 - **Passwords.** New `src/lib/password.ts` stores salted, iterated SHA-256
@@ -2121,12 +2121,12 @@ this release changed an existing feature or its behaviour.
 
 ---
 
-## E-SCON 5.4.0 (current release)
+## E-SCON 5.4.1 (current release)
 
 - **Five portals:** `src/lib/menu.ts` now mirrors the *E-SCON note* specification for Administration (19 entries), Supplier (18), Customer / Contractor (20), Logistics / Transporter (12) and Guest / Public (11).
 - **Administration:** adds **GIS Map & Locations** (`renderGIS`) and **Verification & Approvals** (`renderVerification`) plus Material Management, Payment & Finance, AI & Smart Analytics and Customer Support.
 - **Supplier / Customer / Logistics / Guest:** spec-aligned labels and order, with Supplier Catalogue/Logistics/Reports/Notifications/Settings and Customer Help/Messages/Settings wired to existing views.
-- **Versioning/artifacts:** `versionCode 34` / `versionName 5.4.0`, service worker `e-scon-v5.4.0`; debug APK, signed release APK and signed AAB refreshed at the repo root. Verification: typecheck, 7 suites / 136 tests, production build, `cap sync`, Android debug/release/AAB builds, `aapt`, `jarsigner` and `apksigner`.
+- **Versioning/artifacts:** `versionCode 35` / `versionName 5.4.1`, service worker `e-scon-v5.4.1`; debug APK, signed release APK and signed AAB refreshed at the repo root. Verification: typecheck, 7 suites / 136 tests, production build, `cap sync`, Android debug/release/AAB builds, `aapt`, `jarsigner` and `apksigner`.
 
 ---
 

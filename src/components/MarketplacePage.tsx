@@ -86,8 +86,9 @@ const MarketplacePage: React.FC<MarketplacePageProps> = ({
     effectiveRating(material.rating || 0, reviews.filter(r => r.materialId === material.id)), [reviews]);
 
   const supplierSummaries = useMemo(() => companies
+    .filter(company => !company.hidden && company.displayable !== false && company.searchable !== false)
     .map(company => {
-      const products = materials.filter(m => m.companyId === company.id);
+      const products = materials.filter(m => m.companyId === company.id && !m.hidden && m.displayable !== false && m.searchable !== false);
       const ratingValues = products.map(m => ratingFor(m));
       const avg = ratingValues.length > 0
         ? ratingValues.reduce((sum, value) => sum + value, 0) / ratingValues.length
@@ -117,7 +118,9 @@ const MarketplacePage: React.FC<MarketplacePageProps> = ({
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const list = materials.filter(material => {
+      if (material.hidden || material.displayable === false || material.searchable === false) return false;
       const company = companyMap.get(material.companyId);
+      if (company && (company.hidden || company.displayable === false || company.searchable === false)) return false;
       if (category !== 'all' && material.category !== category) return false;
       if (city !== 'all' && company?.city !== city) return false;
       if (!needle) return true;

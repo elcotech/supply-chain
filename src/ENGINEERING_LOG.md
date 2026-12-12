@@ -243,3 +243,14 @@
 // - E-SCON-debug.apk   98e22059ad80df321e1e72c39a1e1b833842c77a5c2fade2caba126f5072ae91
 // - E-SCON-release.apk 2f1e59827eae8b5326947459242b7b7057cb56ef9b8caffc1fb19523d593e40d
 // - E-SCON-release.aab 5434771c1280971a440dd5f0be90cea912c31237f7a9a9113111f4af269252fe
+
+// ===== v5.4.1 - Correction items (2026-12-12) =====
+// Applied per user correction list:
+// - src/types.ts: hidden/displayable/searchable flags on Material and Company.
+// - src/lib/menu.ts: Analytics, Copilot, Insight, Marketplace sections on all five roles.
+// - src/components/AnalyticsPage.tsx: Download charts link for Python charts.
+// - src/App.tsx: search excludes hidden/non-displayable/non-searchable items and suppliers.
+// - src/components/MarketplacePage.tsx: same exclusion in marketplace display/search.
+// - src/components/workspace/CustomerWorkflow.tsx: INCLUDING TRANSPORT / WITHOUT TRANSPORT toggle.
+// - src/components/workspace/shell.tsx: removed header (ws-topstrip).
+// Verification: tsc clean, 7 suites 136 tests pass, build compiled.

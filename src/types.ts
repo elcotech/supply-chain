@@ -38,6 +38,12 @@ export interface Company {
   vatNumber: string;
   tradeLicenseExpiry: string;
   complianceStatus: 'compliant' | 'pending' | 'non-compliant';
+  /** Hide this supplier from public display and search results. */
+  hidden?: boolean;
+  /** Whether this supplier may appear in display listings. */
+  displayable?: boolean;
+  /** Whether this supplier may appear in search results. */
+  searchable?: boolean;
   logo?: string;
   website?: string;
   workingHours?: string;
@@ -95,6 +101,12 @@ export interface Material {
   lastUpdated: string;
   /** Rolling price-snapshot history used by the AI price-forecast chart. */
   priceHistory?: PricePoint[];
+  /** Hide this product from public display and search results. */
+  hidden?: boolean;
+  /** Whether this product may appear in display listings. */
+  displayable?: boolean;
+  /** Whether this product may appear in search results. */
+  searchable?: boolean;
 }
 
 /** A single price snapshot (timestamp + selling price) in a material's history. */

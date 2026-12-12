@@ -115,7 +115,7 @@ $env:JAVA_HOME = "C:\Users\ETHIOMK\escon-tools\jdk17\jdk-17.0.20.1+1"
   `C:\Users\ETHIOMK\escon-build\_app\outputs\...`.
 - **Repo-root artifacts (current):** `E-SCON-debug.apk`, `E-SCON-release.apk`,
   and `E-SCON-release.aab` at the repository root were refreshed from rebuilt
-  outputs for 5.4.0 (`versionCode 34` / `versionName 5.4.0`). `aapt` confirms
+  outputs for 5.4.1 (`versionCode 35` / `versionName 5.4.1`). `aapt` confirms
   the versions, `jarsigner` verified the AAB and `apksigner` verified both APKs.
   Keep `versionCode`/`versionName` in sync for Play uploads.
 - **SHA-256 (repo-root artifacts):**
@@ -179,17 +179,17 @@ An **Android App Bundle** (`.aab`) is what Google Play requires.
 
 ## 7. Versioning
 
-The shipped build is currently **`versionCode 34` / `versionName "5.4.0"`**
+The shipped build is currently **`versionCode 35` / `versionName "5.4.1"`**
 (`android/app/build.gradle`). Before each Play Store upload, bump both:
 
 ```gradle
-versionCode 34         // integer, must increase every upload
-versionName "5.4.0"   // human-readable
+versionCode 35         // integer, must increase every upload
+versionName "5.4.1"   // human-readable
 ```
 
 Also bump `VERSION` at the top of [`public/sw.js`](../public/sw.js) so installed
 PWA clients purge their cached assets (this does **not** touch user data). Current
-value: `e-scon-v5.4.0`.
+value: `e-scon-v5.4.1`.
 
 ---
 
@@ -214,12 +214,12 @@ Only do this once; reuse the same keystore forever.
 
 - [ ] `npm run build` succeeds (`.env.local` is optional; without it the app stays local-only).
 - [ ] `npx cap sync android` run.
-- [ ] `versionCode` / `versionName` bumped (this release: 34 / "5.4.0").
-- [ ] `public/sw.js` `VERSION` bumped (e-scon-v5.4.0).
+- [ ] `versionCode` / `versionName` bumped (this release: 34 / "5.4.1").
+- [ ] `public/sw.js` `VERSION` bumped (e-scon-v5.4.1).
 - [ ] Launcher icons still match `public/logo512.png` (10).
-- [ ] `assembleDebug`, `assembleRelease` and `bundleRelease` succeed (all passed for 5.4.0).
+- [ ] `assembleDebug`, `assembleRelease` and `bundleRelease` succeed (all passed for 5.4.1).
 - [ ] `.aab` signature verified with `jarsigner`; debug and release APKs verified with `apksigner`.
-- [ ] `aapt dump badging` confirms `versionCode 34` / `versionName 5.4.0`.
+- [ ] `aapt dump badging` confirms `versionCode 35` / `versionName 5.4.1`.
 - [ ] Upload to Google Play Console (see
       [PLAY_STORE_LISTING.md](./PLAY_STORE_LISTING.md) and
       [PRIVACY_POLICY.md](./PRIVACY_POLICY.md)).

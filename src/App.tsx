@@ -2220,6 +2220,9 @@ function App() {
   const performSearch = useCallback(async () => {
     const { searchQuery, searchCategory, searchMaxPrice, searchSupplier, searchCity, searchSortBy } = formData;
     let filtered = materials.filter(material => {
+      if (material.hidden || material.displayable === false || material.searchable === false) return false;
+      const supplierCompany = getCompanyById(material.companyId);
+      if (supplierCompany && (supplierCompany.hidden || supplierCompany.displayable === false || supplierCompany.searchable === false)) return false;
       let matches = true;
       if (searchQuery) {
         const lower = searchQuery.toLowerCase();
